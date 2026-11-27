@@ -28,12 +28,12 @@
 6. **Correos**: un solo despachador (`send-booking-reminders` → `send-booking-email`, Resend), estado real por `resend-webhook`
    firmado (tabla `envios`) y vigilancia diaria del dominio (`salud_correo`). Avisos al móvil: `push-enviar` (Web Push, VAPID).
 
-## Edge functions (27 carpetas en `supabase/functions/`, 26 + `_shared`)
+## Edge functions (28 carpetas en `supabase/functions/`, 27 + `_shared`)
 | Grupo | Funciones |
 |---|---|
 | Reserva y cobro | `notify-booking`, `booking-status-update`, `create-payment-session`, `stripe-webhook`, `damage-deposit-action` (fianza retirada del front, `ea0d98f`) |
 | Huésped | `request-otp`, `verify-otp`, `enlace-guia`, `documento-admision` (PDF art. 24 Decreto 194/2010), `send-guide`, `request-review` |
-| Correo y avisos | `send-booking-email`, `send-booking-reminders`, `resend-webhook`, `push-enviar`, `monthly-owner-report` |
+| Correo y avisos | `send-booking-email`, `send-booking-reminders`, `resend-webhook`, `push-enviar`, `monthly-owner-report`, `vigilar-web` (DNS, portada y certificado cada hora) |
 | Canales | `sync-ical-imports`, `ical-export` |
 | Legal y fiscal | `submit-ses-hospedajes`, `issue-invoice` (serie A, IVA 10 %), `submit-verifactu` (modo stub) |
 | IA y contenido | `bot-chat` (apagado: `VITE_BOT_ENABLED`), `triage-message`, `upload-from-url`, `trigger-reel-render` |

@@ -60,6 +60,7 @@
 |---|---|---|
 | `envios` | cada correo enviado y su estado real (webhook Resend) | SELECT `tjm_puede_gestionar()`; escribe SR |
 | `salud_correo` | vigilancia diaria del dominio/DKIM | SELECT `tjm_puede_gestionar()` |
+| `salud_web` | vigilancia horaria de DNS, portada y certificado de tiojosemaria.com (`0085`, cron `tjm-vigilar-web` :17) | SELECT `tjm_puede_gestionar()` |
 | `email_subscribers` | newsletter | INSERT público; SELECT admin |
 | `inbox_messages` | mensajes de la web y del bot | INSERT anon (`web_form`, `bot`); admin todo |
 | `push_subscriptions` | móviles apuntados a avisos push (`0041`) | cada usuario las suyas |

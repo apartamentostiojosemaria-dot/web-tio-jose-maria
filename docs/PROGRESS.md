@@ -12,7 +12,11 @@
 <!-- AAAA-MM-DD · Control NN (nombre) · aprobado por <persona y función> · prueba: <dónde está la evidencia> -->
 - ninguno todavía
 
-## Última sesión (2026-11-05) · Beds24
+## Última sesión (2026-11-27) · la web servía el WordPress viejo
+- **21→27-nov**: Hostinger activó solo su CDN en el hosting viejo (cuenta de Pep) y reescribió `@` y `www`: se servía el WordPress antiguo con el certificado caducado. DNS restaurado (`A @` y `A www` → 148.230.126.72, sin AAAA), dominio excluido del CDN automático. El sitio viejo NO se borra: el correo `informacion@tiojosemaria.com` (reenvía a la gmail de los apartamentos) es el «Free Business Email» de ese hosting. Memoria del OS: `gotcha-tjm-hostinger-cdn-automatico-pisa-el-dns`.
+- **Vigilante de la web** (migr. `0085`, función `vigilar-web` v1, cron `tjm-vigilar-web` cada hora a :17): DoH de Google y Cloudflare (`@`/`www` solo 148.230.126.72, sin IPv6), portada por https y que sea la nuestra, certificado (Cert Spotter) con más de 15 días. Mal → push + tarea del sistema; bien otra vez → push y tarea cerrada. Probado: comprobación real en verde (cert a 24 días), fallo provocado → push a 3 móviles + tarea; vuelta → push + tarea cerrada sola.
+
+## Sesión anterior (2026-11-05) · Beds24
 - **Tubería Beds24 montada y probada en la cuenta de prueba** (propiedad 366113, prueba hasta el 19-nov; migr. `0077`, función `beds24-sync` v1). TJM → Beds24: bloqueo creado/borrado → Beds24 cierra/abre en 0,6 s. Beds24 → TJM: cambio de fechas y cancelación de una reserva de prueba (95730807, ya cancelada) → espejo `beds24_bookings` en ~10 s por el aviso. Cron de repaso cada 10 min. Coste: 2,1 créditos por pasada (límite 100/5 min).
 - **Ojo**: las reservas creadas o cambiadas por la API solo avisan con `actions.allowWebhooks = true`. Beds24 cierra sola toda fecha sin precio (hoy hay precios hasta el 31-dic-2027).
 - **Batería completa** (`docs/anexos/2026-11-05-pruebas-beds24.md`): 22/22 TJM → Beds24, 16/16 Beds24 → TJM, cuadre 1.688 noches sin diferencias. Encontró y se arreglaron 6 fallos (migr. `0078` llave en Vault, `0079` cola + reintento cada minuto; token reutilizado; aviso por correo si falla).
