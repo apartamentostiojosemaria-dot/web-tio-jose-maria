@@ -12,7 +12,15 @@
 <!-- AAAA-MM-DD · Control NN (nombre) · aprobado por <persona y función> · prueba: <dónde está la evidencia> -->
 - ninguno todavía
 
-## Última sesión (2026-11-27) · la web servía el WordPress viejo
+## Última sesión (2026-11-30) · direcciones antiguas que daban 404
+- Revisando el informe de una agencia (YAG) y los avisos de Search Console del 29-nov: Google conserva páginas del sitio viejo
+  («Rooms archivo», «Contacto - www.tiojosemaria.com», «Apartamento Tomillo») y la marca «apartamentos Tío José María» solo
+  sacaba `/hinojares` en el 11.º puesto (DataForSEO, móvil, España). De 124 direcciones antiguas (lista de web.archive.org),
+  **106 daban 404**. `nginx.conf` las manda con 301 a su página nueva (apartamento, rutas, guía, Hinojares, eventos, reservar,
+  privacidad o portada); probado en un nginx aparte: 101 → 301, quedan 5 sin sentido (captchas, imágenes). Medir de nuevo la marca y
+  el informe de indexación de Search Console en 2-3 semanas.
+
+## Sesión anterior (2026-11-27) · la web servía el WordPress viejo
 - **21→27-nov**: Hostinger activó solo su CDN en el hosting viejo (cuenta de Pep) y reescribió `@` y `www`: se servía el WordPress antiguo con el certificado caducado. DNS restaurado (`A @` y `A www` → 148.230.126.72, sin AAAA), dominio excluido del CDN automático. **Sitio viejo borrado el mismo 27-nov** (copia en el VPS `/root/copias/tjm/tiojosemaria-wordpress-viejo-2026-11-27.zip`), sin la casilla de borrar el correo: `informacion@tiojosemaria.com` (reenvía a la gmail) sigue como «Free Business Email» aparte (vence 2027-09-17) y mx1.hostinger.com lo acepta. La zona quedó solo con `A @`/`A www` → 148.230.126.72 y los registros de correo. Memoria del OS: `gotcha-tjm-hostinger-cdn-automatico-pisa-el-dns`.
 - **Vigilante de la web** (migr. `0085`, función `vigilar-web` v1, cron `tjm-vigilar-web` cada hora a :17): DoH de Google y Cloudflare (`@`/`www` solo 148.230.126.72, sin IPv6), portada por https y que sea la nuestra, certificado (Cert Spotter) con más de 15 días. Mal → push + tarea del sistema; bien otra vez → push y tarea cerrada. Probado: comprobación real en verde (cert a 24 días), fallo provocado → push a 3 móviles + tarea; vuelta → push + tarea cerrada sola.
 
