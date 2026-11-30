@@ -17,7 +17,8 @@
   («Rooms archivo», «Contacto - www.tiojosemaria.com», «Apartamento Tomillo») y la marca «apartamentos Tío José María» solo
   sacaba `/hinojares` en el 11.º puesto (DataForSEO, móvil, España). De 124 direcciones antiguas (lista de web.archive.org),
   **106 daban 404**. `nginx.conf` las manda con 301 a su página nueva (apartamento, rutas, guía, Hinojares, eventos, reservar,
-  privacidad o portada); probado en un nginx aparte: 101 → 301, quedan 5 sin sentido (captchas, imágenes). Medir de nuevo la marca y
+  privacidad o portada); probado en un nginx aparte y en producción: 103 → 301, quedan 5 sin sentido (captchas, imágenes).
+  `/guia-cazorla` existía en la app pero daba 404 (no se prerenderizaba ni estaba en el sitemap): añadida a los dos. Medir de nuevo la marca y
   el informe de indexación de Search Console en 2-3 semanas.
 
 ## Sesión anterior (2026-11-27) · la web servía el WordPress viejo

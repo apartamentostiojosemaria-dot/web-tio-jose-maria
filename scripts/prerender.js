@@ -28,6 +28,7 @@ const TEMPLATE_TITLE = (readFileSync(resolve(__dirname, '..', 'index.html'), 'ut
 const STATIC_ROUTES = [
     '/',
     '/hinojares',
+    '/guia-cazorla',
     '/rutas',
     '/eventos',
     '/blog',
