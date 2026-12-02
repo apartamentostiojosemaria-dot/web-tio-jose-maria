@@ -56,6 +56,9 @@ const REMITENTE = /ruralgest\.net|ruralgest\.com|misterplan/i;
 /** Same senders, as an IMAP server-side search: only their mail is listed (not the whole box). */
 const REMITENTES_IMAP = ["ruralgest", "misterplan"];
 const LIMITE_PASADA_MS = 95_000;
+/** MisterPlan notices are a few KB of HTML. Anything bigger (an attachment, a forwarded PDF) is not parsed:
+ *  source + simpleParser keep several copies in memory and the task runs on a 0.5 GB machine (2-dic-2026). */
+const TAMANO_MAX_BYTES = 2 * 1024 * 1024;
 
 /** Marcas de correo «ya enviado» para reservas de canal: lo que ya manda el canal
  *  (confirmación, llegada, salida) y la promoción no se escriben encima. Los de
@@ -139,11 +142,11 @@ export async function importarCorreosMisterPlan(opts: Opciones = {}): Promise<Re
 
             // Primero las cabeceras (una sola pasada IMAP), luego el cuerpo de los
             // que toca: no se pueden encadenar comandos dentro de la iteración.
-            type Cab = { uid: number; envelope: FetchMessageObject["envelope"] };
+            type Cab = { uid: number; envelope: FetchMessageObject["envelope"]; size?: number };
             const cabeceras: Cab[] = [];
             if (candidatos.length > 0) {
-                for await (const m of client.fetch(candidatos, { uid: true, envelope: true }, { uid: true })) {
-                    cabeceras.push({ uid: m.uid, envelope: m.envelope });
+                for await (const m of client.fetch(candidatos, { uid: true, envelope: true, size: true }, { uid: true })) {
+                    cabeceras.push({ uid: m.uid, envelope: m.envelope, size: m.size });
                 }
             }
 
@@ -158,6 +161,25 @@ export async function importarCorreosMisterPlan(opts: Opciones = {}): Promise<Re
                 res.leidos++;
                 if (opts.limite && n >= opts.limite) break;
                 n++;
+
+                if ((msg.size ?? 0) > TAMANO_MAX_BYTES) {
+                    // Too big to be a MisterPlan notice: registered for a person to look at, never downloaded.
+                    const asunto = env_?.subject || "";
+                    const fila = {
+                        message_id: messageId, mail_uid: msg.uid, received_at: (env_?.date || new Date()).toISOString(), subject: asunto,
+                        sender: from, kind: "otro", action: "ignorada", necesita_atencion: true,
+                        detail: { motivo: "demasiado_grande", bytes: msg.size },
+                    };
+                    cuenta("ignorada");
+                    res.procesados++;
+                    res.atencion.push({ asunto, motivo: `correo de ${msg.size} bytes sin leer (máximo ${TAMANO_MAX_BYTES})` });
+                    log(`[misterplan-correo] ${asunto} → demasiado grande (${msg.size} bytes), sin leer ⚠️`);
+                    if (!dryRun) {
+                        const { error } = await supabase.from("mail_import_log").insert(fila);
+                        if (error) log(`[misterplan-correo] no se pudo registrar ${messageId}: ${error.message}`);
+                    }
+                    continue;
+                }
 
                 const full = await client.fetchOne(String(msg.uid), { uid: true, source: true }, { uid: true });
                 if (!full || !full.source) continue;

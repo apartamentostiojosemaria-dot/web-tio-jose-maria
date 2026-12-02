@@ -18,6 +18,12 @@ export const misterplanCorreo = schedules.task({
     id: "misterplan-correo",
     cron: "*/10 * * * *",
     maxDuration: 120,
+    // 2-dic-2026 01:00 UTC: one run was killed with TASK_PROCESS_OOM_KILLED before the attempt even started
+    // (no «Attempt 1» span, nothing pending in the mailbox, 6 headers in the window) and Trigger.dev does not
+    // retry an OOM by default, so that pass was simply lost. Normal passes stay on small-1x (0.5 GB, 5-10 s);
+    // an OOM now retries once on small-2x (1 GB). Big mail is never downloaded (TAMANO_MAX_BYTES).
+    machine: "small-1x",
+    retry: { maxAttempts: 2, outOfMemory: { machine: "small-2x" } },
     run: async (payload) => {
         logger.info("[misterplan-correo] start", { scheduledAt: payload.timestamp });
         const r = await importarCorreosMisterPlan({

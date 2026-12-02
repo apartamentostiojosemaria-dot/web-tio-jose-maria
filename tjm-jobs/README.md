@@ -4,7 +4,7 @@ Proyecto `tjm-jobs` (`proj_azldqeufdufzorjzhnkk`) en cloud.trigger.dev, org Padr
 
 | Task | Cuándo | Qué hace |
 |---|---|---|
-| `misterplan-correo` | cada 10 min | Lee el Gmail del negocio por IMAP y apunta lo que MisterPlan avisa (reserva, cancelación, modificación). Idempotente por Message-ID. Se retira cuando se dé de baja MisterPlan. |
+| `misterplan-correo` | cada 10 min | Lee el Gmail del negocio por IMAP y apunta lo que MisterPlan avisa (reserva, cancelación, modificación). Idempotente por Message-ID. Máquina `small-1x`; si muere por memoria reintenta una vez en `small-2x`; no descarga correos de más de 2 MB (2-dic-2026). Se queda: MisterPlan sigue de channel manager (Beds24 descartado el 2-dic). |
 
 Retiradas (corren en pg_cron dentro de la base, regla de la casa):
 

@@ -12,7 +12,20 @@
 <!-- AAAA-MM-DD · Control NN (nombre) · aprobado por <persona y función> · prueba: <dónde está la evidencia> -->
 - ninguno todavía
 
-## Última sesión (2026-11-30) · direcciones antiguas que daban 404
+## Última sesión (2026-12-02) · Beds24 fuera; `misterplan-correo` sin perder pasadas
+- **Beds24 retirado** (Jesús, 2-dic vía Remi: cuenta 182120 cancelada hoy con borrado total; se sigue con MisterPlan; **decisión 34
+  descartada**). Migr. `0086`: fuera los crons `tjm-beds24-repaso` y `tjm-beds24-reintento`, los 4 disparadores de
+  `guest_bookings`/`blocked_dates`, las 4 funciones `tjm_beds24_*`, la llave `beds24_cron_token` de Vault y el bloque Beds24 de
+  `tjm_revisar`. `beds24-sync` v7 = stub que responde 410. Datos guardados: `beds24_bookings` (1), `beds24_sync_log` (4.173),
+  `beds24_config` (+ clave `retirada`). Ya había empezado el ruido: repaso de 08:20 UTC con `token 401`. Comprobado tras aplicar:
+  0 crons, 0 disparadores, 0 funciones con «beds24», `tjm_revisar()` corre sin nombrarlo. TJM → MisterPlan, sin tocar (se pregunta a MisterPlan).
+- **`misterplan-correo` OOM (2-dic 01:00 UTC)**: el run murió con `TASK_PROCESS_OOM_KILLED` a los 438 s **sin llegar a empezar el
+  intento** (traza sin «Attempt 1» ni `run()`; el de las 01:10 leyó 0 correos nuevos y la ventana tenía 6 cabeceras): no lo causó
+  un lote ni un adjunto. Único fallo en 24 h (las otras 143 pasadas, 5-43 s). El daño real: Trigger.dev **no reintenta un OOM** y
+  la pasada se perdía. Arreglo: la tarea reintenta una vez en `small-2x` si hay OOM (`retry.outOfMemory`, normal sigue en `small-1x`)
+  y nunca descarga un correo de más de 2 MB (se registra para que lo mire alguien). Ver «Entorno» para el despliegue.
+
+## Sesión anterior (2026-11-30) · direcciones antiguas que daban 404
 - Revisando el informe de una agencia (YAG) y los avisos de Search Console del 29-nov: Google conserva páginas del sitio viejo
   («Rooms archivo», «Contacto - www.tiojosemaria.com», «Apartamento Tomillo») y la marca «apartamentos Tío José María» solo
   sacaba `/hinojares` en el 11.º puesto (DataForSEO, móvil, España). De 124 direcciones antiguas (lista de web.archive.org),
@@ -25,7 +38,7 @@
 - **21→27-nov**: Hostinger activó solo su CDN en el hosting viejo (cuenta de Pep) y reescribió `@` y `www`: se servía el WordPress antiguo con el certificado caducado. DNS restaurado (`A @` y `A www` → 148.230.126.72, sin AAAA), dominio excluido del CDN automático. **Sitio viejo borrado el mismo 27-nov** (copia en el VPS `/root/copias/tjm/tiojosemaria-wordpress-viejo-2026-11-27.zip`), sin la casilla de borrar el correo: `informacion@tiojosemaria.com` (reenvía a la gmail) sigue como «Free Business Email» aparte (vence 2027-09-17) y mx1.hostinger.com lo acepta. La zona quedó solo con `A @`/`A www` → 148.230.126.72 y los registros de correo. Memoria del OS: `gotcha-tjm-hostinger-cdn-automatico-pisa-el-dns`.
 - **Vigilante de la web** (migr. `0085`, función `vigilar-web` v1, cron `tjm-vigilar-web` cada hora a :17): DoH de Google y Cloudflare (`@`/`www` solo 148.230.126.72, sin IPv6), portada por https y que sea la nuestra, certificado (Cert Spotter) con más de 15 días. Mal → push + tarea del sistema; bien otra vez → push y tarea cerrada. Probado: comprobación real en verde (cert a 24 días), fallo provocado → push a 3 móviles + tarea; vuelta → push + tarea cerrada sola.
 
-## Sesión anterior (2026-11-05) · Beds24
+## Sesión anterior (2026-11-05) · Beds24 (retirado el 2-dic, migr. `0086`)
 - **Tubería Beds24 montada y probada en la cuenta de prueba** (propiedad 366113, prueba hasta el 19-nov; migr. `0077`, función `beds24-sync` v1). TJM → Beds24: bloqueo creado/borrado → Beds24 cierra/abre en 0,6 s. Beds24 → TJM: cambio de fechas y cancelación de una reserva de prueba (95730807, ya cancelada) → espejo `beds24_bookings` en ~10 s por el aviso. Cron de repaso cada 10 min. Coste: 2,1 créditos por pasada (límite 100/5 min).
 - **Ojo**: las reservas creadas o cambiadas por la API solo avisan con `actions.allowWebhooks = true`. Beds24 cierra sola toda fecha sin precio (hoy hay precios hasta el 31-dic-2027).
 - **Batería completa** (`docs/anexos/2026-11-05-pruebas-beds24.md`): 22/22 TJM → Beds24, 16/16 Beds24 → TJM, cuadre 1.688 noches sin diferencias. Encontró y se arreglaron 6 fallos (migr. `0078` llave en Vault, `0079` cola + reintento cada minuto; token reutilizado; aviso por correo si falla).
