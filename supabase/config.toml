@@ -43,7 +43,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.beds24-sync]
-verify_jwt = false   # cron, disparador de la base y aviso de Beds24; no se fía del cuerpo: relee por la API
+verify_jwt = false   # RETIRADA 2-dic-2026 (0086): stub 410, nada la llama
 
 [functions.create-payment-session]
 verify_jwt = false
