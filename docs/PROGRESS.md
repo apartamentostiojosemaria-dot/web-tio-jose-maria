@@ -12,7 +12,14 @@
 <!-- AAAA-MM-DD · Control NN (nombre) · aprobado por <persona y función> · prueba: <dónde está la evidencia> -->
 - ninguno todavía
 
-## Última sesión (2026-12-02) · Beds24 fuera; `misterplan-correo` sin perder pasadas
+## Última sesión (2026-12-03) · primeras pruebas automáticas de la web
+- `npm test` ya existe: `node --test "src/**/*.test.js"` (sin dependencias nuevas). 22 pruebas en verde de `src/utils`
+  (`seoMeta`, `fileValidation`, `imageTransform`, `supabaseImage`). Escritas por Amazon Ergo (prueba de ayudante de código,
+  `scripts/ergo/encarga.sh` del OS) y revisadas por Claude.
+- `truncateForMeta` ya no pasa de `max` contando la «…» y su umbral de corte es el 65 % de `max` (con 155 sigue en 100).
+- Pendiente: pruebas de componentes; `fileValidation` falla en abierto si `file.size` no es número (solo UX, el servidor valida).
+
+## Sesión anterior (2026-12-02) · Beds24 fuera; `misterplan-correo` sin perder pasadas
 - **Beds24 retirado** (Jesús, 2-dic vía Remi: cuenta 182120 cancelada hoy con borrado total; se sigue con MisterPlan; **decisión 34
   descartada**). Migr. `0086`: fuera los crons `tjm-beds24-repaso` y `tjm-beds24-reintento`, los 4 disparadores de
   `guest_bookings`/`blocked_dates`, las 4 funciones `tjm_beds24_*`, la llave `beds24_cron_token` de Vault y el bloque Beds24 de

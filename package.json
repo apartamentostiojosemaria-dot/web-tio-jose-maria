@@ -11,7 +11,7 @@
     "sitemap": "node scripts/generate-sitemap.js",
     "prerender": "node scripts/prerender.js",
     "pwa-icons": "node scripts/generate-pwa-icons.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test \"src/**/*.test.js\""
   },
   "devDependencies": {
     "@prerenderer/prerenderer": "^1.2.5",
