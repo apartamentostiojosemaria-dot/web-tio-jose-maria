@@ -12,7 +12,15 @@
 <!-- AAAA-MM-DD · Control NN (nombre) · aprobado por <persona y función> · prueba: <dónde está la evidencia> -->
 - ninguno todavía
 
-## Última sesión (2026-12-03) · primeras pruebas automáticas de la web
+## Última sesión (2026-12-05) · el parte sale con los que han rellenado
+- TJM-2F8410 (Lavanda): reservada para 4, entran 3 y rellenan 3; el parte llevaba desde la 1:00 parado («falta una ficha»)
+  y el aviso pedía corregir el número en el panel, que no tiene dónde. Jesús: «que se ajuste al número de fichas rellenas».
+- `submit-ses-hospedajes` (desplegada 5-dic): si ya han entrado (`checkin_at` o día de entrada pasado), el parte no está
+  comunicado y hay menos fichas que `pax_count`, baja `pax_count` a las fichas y sigue. `trg_marcar_modificacion` (0063)
+  apunta el cambio y `barrido-reservas` (:23) se lo comunica al Ministerio. Antes de entrar no se toca nada.
+- Lavanda: puesta en 3 a mano y parte mandado el 5-dic 18:19 (`enviado_pendiente_acuse`).
+
+## Sesión anterior (2026-12-03) · primeras pruebas automáticas de la web
 - `npm test` ya existe: `node --test "src/**/*.test.js"` (sin dependencias nuevas). 22 pruebas en verde de `src/utils`
   (`seoMeta`, `fileValidation`, `imageTransform`, `supabaseImage`). Escritas por Amazon Ergo (prueba de ayudante de código,
   `scripts/ergo/encarga.sh` del OS) y revisadas por Claude.

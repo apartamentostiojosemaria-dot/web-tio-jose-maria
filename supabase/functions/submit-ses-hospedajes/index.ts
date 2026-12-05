@@ -413,6 +413,21 @@ async function accionMandar(grupo: Grupo, conDocumento = true): Promise<Salida> 
     }
 
     const yaComunicado = grupo.filas.some((f) => f.submitted_at);
+
+    // Once they are in, whoever filled in the form is who came (Jesús, 5-dic-2026,
+    // TJM-2F8410: 4 booked, 3 arrived, report stuck waiting for a 4th form).
+    // The booking is lowered to the forms filled in; trg_marcar_modificacion
+    // (0063) flags the change so the batch tells the Ministry.
+    const hoyEntrada = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA }).format(new Date());
+    const yaHanEntrado = Boolean(grupo.reserva.checkin_at) || String(grupo.reserva.check_in) < hoyEntrada;
+    const reservadas = Number(grupo.reserva.pax_count) || 0;
+    if (!yaComunicado && yaHanEntrado && grupo.viajeros.length < reservadas) {
+        const { error } = await sb.from("guest_bookings")
+            .update({ pax_count: grupo.viajeros.length, updated_at: ahora() })
+            .eq("id", grupo.reserva.id);
+        if (!error) grupo.reserva.pax_count = grupo.viajeros.length;
+    }
+
     const pegas = pegasDelParte(grupo.viajeros, Number(grupo.reserva.pax_count) || 0);
     if (pegas.length > 0) {
         const resumen = pegas.slice(0, 4).map((p) => `${p.viajero}: falta ${p.falta}`).join(" · ");
