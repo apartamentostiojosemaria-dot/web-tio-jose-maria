@@ -12,7 +12,13 @@
 <!-- AAAA-MM-DD · Control NN (nombre) · aprobado por <persona y función> · prueba: <dónde está la evidencia> -->
 - ninguno todavía
 
-## Última sesión (2026-12-05) · el parte sale con los que han rellenado
+## Última sesión (2026-12-08) · Search Console: una URL por página y 404 sin canónica
+- Encargo de Jesús (vía Muse, #agentes). En Search Console el sitemap está sano: 16 indexadas, 3 del blog pendientes de Google y 0 redirecciones.
+- `nginx.conf`: las URLs con barra final pasan con 301 a la URL sin barra (salvo `/maqueta/` y `/assets/`), y los `…/feed/` y `/search/…` del WordPress viejo pasan con 301 a su página.
+- 404: el cuerpo ya es `/404/index.html` (NotFound prerenderizado, `noindex, nofollow` y sin canónica), no la portada con «index, follow»; `/404` pedido a mano da 404. `PageHead` no pone canónica en las páginas con noindex. Fuera `public/404.html` (lo que quedaba de GitHub Pages).
+- Probado con nginx:alpine en un contenedor de prueba: 19 casos (301, 404, `/maqueta/`, `/assets/`, `/admin/`) bien.
+
+## Sesión anterior (2026-12-05) · el parte sale con los que han rellenado
 - TJM-2F8410 (Lavanda): reservada para 4, entran 3 y rellenan 3; el parte llevaba desde la 1:00 parado («falta una ficha»)
   y el aviso pedía corregir el número en el panel, que no tiene dónde. Jesús: «que se ajuste al número de fichas rellenas».
 - `submit-ses-hospedajes` (desplegada 5-dic): si ya han entrado (`checkin_at` o día de entrada pasado), el parte no está

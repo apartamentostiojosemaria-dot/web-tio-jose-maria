@@ -22,7 +22,8 @@ const PageHead = ({
         <Helmet>
             <title>{fullTitle}</title>
             <meta name="description" content={description} />
-            <link rel="canonical" href={url} />
+            {/* A noindex page declares no canonical: it is not meant to be in Google at all. */}
+            {!noindex && <link rel="canonical" href={url} />}
             {noindex && <meta name="robots" content="noindex, nofollow" />}
 
             {/* Open Graph */}

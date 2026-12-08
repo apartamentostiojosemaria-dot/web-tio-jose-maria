@@ -41,6 +41,8 @@ const STATIC_ROUTES = [
     '/apartamento/tomillo',
     '/apartamento/lavanda',
     '/apartamento/romero',
+    // 8-dic-2026: the "not found" page, served by nginx as the body of every 404 (error_page). See fixNotFoundHead.
+    '/404',
 ];
 
 if (process.env.PRERENDER === 'skip') {
@@ -181,6 +183,15 @@ function dedupeHead(html) {
     return { html: html.replace(original, head), removed };
 }
 
+// The 404 body must never look indexable: no canonical (it used to point at the home page) and a single
+// robots noindex, whatever the template or Helmet left in <head>.
+function fixNotFoundHead(html) {
+    return html.replace(/<head[^>]*>[\s\S]*?<\/head>/i, (head) => head
+        .replace(/<link[^>]+rel=["']canonical["'][^>]*\/?>/gi, '')
+        .replace(/<meta[^>]+name=["']robots["'][^>]*\/?>/gi, '')
+        .replace(/<\/head>/i, '<meta name="robots" content="noindex, nofollow"></head>'));
+}
+
 const prerenderer = new Prerenderer({
     staticDir: DIST,
     indexPath: join(DIST, 'index.html'),
@@ -225,7 +236,9 @@ async function main() {
 
     let totalBytes = 0;
     for (const r of rendered) {
-        const { html, removed } = dedupeHead(r.html);
+        const deduped = dedupeHead(r.html);
+        const html = r.route === '/404' ? fixNotFoundHead(deduped.html) : deduped.html;
+        const { removed } = deduped;
         // Para "/" sobreescribimos el index.html raíz; para el resto creamos subcarpeta.
         const targetDir = r.route === '/' ? DIST : join(DIST, r.route);
         mkdirSync(targetDir, { recursive: true });
