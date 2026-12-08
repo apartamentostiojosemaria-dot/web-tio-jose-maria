@@ -6,6 +6,7 @@
 //   GET /ical/{slug}.ics                 -> todo lo que ocupa
 //   GET /ical/{slug}-{canal}.ics         -> todo MENOS lo que vino de ese canal
 //   GET /functions/v1/ical-export?slug=albahaca&for=airbnb   (equivalente)
+//   GET /ical/{slug}-misterplan.ics      -> sin nada de MisterPlan, Booking ni Airbnb
 //
 // POR QUÉ HAY UN FEED POR CANAL — el bucle
 // ----------------------------------------
@@ -48,7 +49,18 @@ const CANALES: Record<string, string> = {
     escapada: "Escapada Rural",
     casasrurales: "CasasRurales.net",
     holidu: "Holidu",
+    misterplan: "MisterPlan",
 };
+
+// MisterPlan es channel manager: ya lleva Booking y Airbnb y nos manda sus
+// reservas por correo (source `misterplan-correo`, o `misterplan` las de antes).
+// A su feed no le puede volver nada de eso: le llegaria como ocupacion externa
+// y, en el caso de los cierres de Airbnb, acabaria cerrando Booking.
+// Al resto de canales se les quita solo lo suyo.
+const EXCLUYE: Record<string, string[]> = {
+    misterplan: ["misterplan", "misterplan-correo", "booking", "airbnb"],
+};
+const excluidos = (canal: string): string[] => (canal ? EXCLUYE[canal] ?? [canal] : []);
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 const masUnDia = (iso: string) =>
@@ -86,6 +98,7 @@ Deno.serve(async (req) => {
 
     if (aErr || !apt) return new Response("apartment_not_found", { status: 404 });
 
+    const fuera = excluidos(excluir);
     const desde = hoy();
     const eventos: EventoIcal[] = [];
 
@@ -120,7 +133,7 @@ Deno.serve(async (req) => {
         // fechas de verdad en Airbnb o Booking por una fila que no existe.
         if (b.source === "test") continue;
         const origen = ((b.channel ?? b.source) || "web") as string;
-        if (excluir && origen === excluir) continue;   // ← corta el bucle
+        if (fuera.includes(origen) || fuera.includes(b.source as string)) continue;   // ← corta el bucle
         eventos.push({
             uid: (b.booking_code as string) || `TJM-R${b.id}`,
             inicio: b.check_in as string,
@@ -141,7 +154,7 @@ Deno.serve(async (req) => {
 
     for (const b of (bloqueos || []) as Array<Record<string, unknown>>) {
         const origen = (b.source as string) || "manual";
-        if (excluir && origen === excluir) continue;   // ← corta el bucle
+        if (fuera.includes(origen)) continue;   // ← corta el bucle
         const etiqueta = CANALES[origen]
             ? `Reservado (${CANALES[origen]})`
             : origen === "cierre" ? "No disponible" : "No disponible";
@@ -170,7 +183,9 @@ Deno.serve(async (req) => {
             "content-disposition": `inline; filename="${apt.slug}${excluir ? "-" + excluir : ""}.ics"`,
             // 10 min: los canales refrescan cada 2-3 h, cachear más no aporta
             // y retrasa que vean un bloqueo nuevo.
-            "cache-control": "public, max-age=600",
+            // MisterPlan cierra Booking con esto: cuanto antes lo vea, menos
+            // ventana de doble venta. Al resto les vale con 10 min.
+            "cache-control": excluir === "misterplan" ? "public, max-age=60" : "public, max-age=600",
             "x-tjm-eventos": String(eventos.length),
             "x-tjm-excluye": excluir || "ninguno",
             "access-control-allow-origin": "*",
