@@ -49,7 +49,7 @@ async function conPlanning(tarea) {
         await p.goto(url, { waitUntil: 'networkidle2', timeout: 60000 });
 
         if (await p.$('input[name=AS_int_campo_pass]')) {
-            await p.type('input[name=AS_int_campo_usu]', cfg.usuario);
+            await p.type('input[name=AS_int_campo_usu]', secreto('usuario'));
             await p.type('input[name=AS_int_campo_pass]', secreto('clave'));
             await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2', timeout: 45000 }).catch(() => {}), p.click('[name=AS_int_btn_entrar]')]);
             await dormir(2500);

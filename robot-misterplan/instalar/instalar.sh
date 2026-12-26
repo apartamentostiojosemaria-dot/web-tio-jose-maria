@@ -12,4 +12,4 @@ install -m 644 "$ORIGEN/instalar/robot-misterplan.service" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable robot-misterplan >/dev/null 2>&1
 echo "huella del token: $(tr -d '\n' < /etc/robot-misterplan/token | sha256sum | cut -d' ' -f1)"
-[ -s /etc/robot-misterplan/clave ] && systemctl restart robot-misterplan && echo "robot reiniciado" || echo "falta la clave: el robot no arranca"
+[ -s /etc/robot-misterplan/clave ] && [ -s /etc/robot-misterplan/usuario ] && systemctl restart robot-misterplan && echo "robot reiniciado" || echo "falta el usuario o la clave: el robot no arranca"

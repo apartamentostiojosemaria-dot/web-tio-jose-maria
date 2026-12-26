@@ -2,8 +2,9 @@
 Description=Robot TJM a MisterPlan (cierra en MisterPlan lo que se apunta en el panel)
 After=network-online.target
 Wants=network-online.target
-# No password yet = not started (the person pastes it once).
+# No user or password yet = not started (the person types them once).
 ConditionPathExists=/etc/robot-misterplan/clave
+ConditionPathExists=/etc/robot-misterplan/usuario
 
 [Service]
 User=tjmrobot
@@ -13,6 +14,7 @@ ExecStart=/usr/bin/node /opt/robot-misterplan/robot.mjs
 StateDirectory=robot-misterplan
 StateDirectoryMode=0700
 Environment=HOME=/var/lib/robot-misterplan
+LoadCredential=usuario:/etc/robot-misterplan/usuario
 LoadCredential=clave:/etc/robot-misterplan/clave
 LoadCredential=token:/etc/robot-misterplan/token
 Restart=always

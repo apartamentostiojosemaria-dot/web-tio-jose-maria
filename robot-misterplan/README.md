@@ -14,9 +14,9 @@ MisterPlan cierre Booking y Airbnb. No lleva datos del huésped: solo el código
 
     tar cf - --exclude node_modules . | ssh SERVIDOR 'rm -rf /root/robot-misterplan-subida && mkdir /root/robot-misterplan-subida && tar xf - -C /root/robot-misterplan-subida && bash /root/robot-misterplan-subida/instalar/instalar.sh'
 
-La clave la pega una persona con `pegar-clave.py` ejecutado en el servidor (variable `MISTERPLAN_CLAVE`,
-fichero `/etc/robot-misterplan/clave`). Si MisterPlan pide validar el navegador, lo valida una persona.
+El usuario y la clave los pone una persona con `pegar-clave.py` ejecutado en el servidor (`/etc/robot-misterplan/`).
+Ojo: el usuario de entrada NO es el nombre que MisterPlan enseña arriba a la derecha. Si MisterPlan pide validar el navegador, lo valida una persona.
 
 ## Otro alojamiento con MisterPlan
 
-Cambia `config.json` (establecimiento, usuario, apartamentos → `id_habitacion_base`) y aplica 0087-0089 en su base.
+Cambia `config.json` (establecimiento, apartamentos → `id_habitacion_base`) y aplica 0087-0089 en su base.
