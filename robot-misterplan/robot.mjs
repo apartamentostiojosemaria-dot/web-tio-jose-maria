@@ -52,8 +52,8 @@ async function conPlanning(tarea) {
             await p.type('input[name=AS_int_campo_usu]', secreto('usuario'));
             await p.type('input[name=AS_int_campo_pass]', secreto('clave'));
             await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2', timeout: 45000 }).catch(() => {}), p.click('[name=AS_int_btn_entrar]')]);
-            await dormir(2500);
-            if (!(await p.$('#selector_casa'))) {
+            // The app paints itself seconds after loading: do not take a slow page for a rejected password.
+            if (!(await p.waitForSelector('#selector_casa', { timeout: 15000 }).catch(() => null))) {
                 const t = await p.evaluate(() => document.body.innerText.slice(0, 1500));
                 const validar = /valid|dispositivo|verific/i.test(t);
                 log('entrada: no pasa ·', validar ? 'pide validar el dispositivo' : 'usuario o clave rechazados', '·', t.replace(/\s+/g, ' ').slice(0, 220));
@@ -61,7 +61,8 @@ async function conPlanning(tarea) {
             }
             await p.goto(url, { waitUntil: 'networkidle2', timeout: 60000 });
         }
-        await p.waitForSelector('#selector_casa');
+        // The selector exists before its options do.
+        await p.waitForFunction(() => document.querySelector('#selector_casa')?.selectedOptions?.[0]?.text.trim());
         await p.evaluate(PAGINA);
         const casa = await p.evaluate(() => window.__tjm.establecimiento());
         if (!casa.includes(`[${cfg.establecimiento}]`)) throw new Error('establecimiento_equivocado');
