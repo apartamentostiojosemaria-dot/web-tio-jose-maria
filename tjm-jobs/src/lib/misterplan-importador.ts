@@ -28,6 +28,7 @@ import { simpleParser } from "mailparser";
 import nodemailer from "nodemailer";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { parsearCorreoMisterPlan, type CorreoParseado } from "./misterplan-correo.js";
+import { esDelIne, leerCorreoIne } from "./correo-ine.js";
 import { notaFamilia, notaCancelada, notaCambios, notaCompletada } from "./nota-familia.js";
 
 export interface Opciones {
@@ -54,7 +55,7 @@ export interface Resultado {
 const ARRANQUE_POR_DEFECTO = "2026-09-11"; // día del barrido manual de MisterPlan (§7 ter)
 const REMITENTE = /ruralgest\.net|ruralgest\.com|misterplan/i;
 /** Same senders, as an IMAP server-side search: only their mail is listed (not the whole box). */
-const REMITENTES_IMAP = ["ruralgest", "misterplan"];
+const REMITENTES_IMAP = ["ruralgest", "misterplan", "ine.es"];
 const LIMITE_PASADA_MS = 95_000;
 /** MisterPlan notices are a few KB of HTML. Anything bigger (an attachment, a forwarded PDF) is not parsed:
  *  source + simpleParser keep several copies in memory and the task runs on a 0.5 GB machine (2-dic-2026). */
@@ -155,12 +156,33 @@ export async function importarCorreosMisterPlan(opts: Opciones = {}): Promise<Re
                 if (cortada) break;
                 const env_ = msg.envelope;
                 const from = (env_?.from || []).map((f) => `${f.name || ""} <${f.address || ""}>`).join(", ");
-                if (!REMITENTE.test(from)) continue;
+                const ine = (env_?.from || []).some((f) => esDelIne(f.address));
+                if (!ine && !REMITENTE.test(from)) continue;
                 const messageId = env_?.messageId || `uid-${msg.uid}@${user}`;
                 if (vistos.has(messageId)) continue;
                 res.leidos++;
                 if (opts.limite && n >= opts.limite) break;
                 n++;
+
+                if (ine) {
+                    // Not a booking: registered as «ine» and the database raises the alert (0090). Only the plain fields are kept.
+                    const asunto = env_?.subject || "";
+                    const c = (msg.size ?? 0) > TAMANO_MAX_BYTES ? null : await client.fetchOne(String(msg.uid), { uid: true, source: true }, { uid: true });
+                    const cuerpo = c && c.source ? (await simpleParser(c.source)).text || "" : "";
+                    const detail = { ...leerCorreoIne(asunto, cuerpo) };
+                    cuenta("avisada");
+                    res.procesados++;
+                    res.detalle.push({ uid: msg.uid, asunto, kind: "ine", action: "avisada", detail });
+                    log(`[misterplan-correo] ${asunto} → INE`);
+                    if (!dryRun) {
+                        const { error } = await supabase.from("mail_import_log").insert({
+                            message_id: messageId, mail_uid: msg.uid, received_at: (env_?.date || new Date()).toISOString(), subject: asunto,
+                            sender: from, kind: "ine", action: "avisada", detail, necesita_atencion: false,
+                        });
+                        if (error) log(`[misterplan-correo] no se pudo registrar ${messageId}: ${error.message}`);
+                    }
+                    continue;
+                }
 
                 if ((msg.size ?? 0) > TAMANO_MAX_BYTES) {
                     // Too big to be a MisterPlan notice: registered for a person to look at, never downloaded.

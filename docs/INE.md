@@ -6,6 +6,8 @@
 > si no escribe, no hay nada que mandar. Antes de reutilizar el cálculo, rehacerlo sobre el cuestionario de la EOAP.
 > Envío automático: el INE admite XML y servicio web según la metodología EOAP; documentación técnica encontrada solo la de
 > hoteles (IRIA, feb-2026), con un código de control de un solo uso por cuestionario. El portal antiguo (ARCE) no responde.
+> **Aviso automático (26-dic, migr. `0090`)**: `misterplan-correo` lee también lo que llega de ine.es; avisa al móvil y abre
+> la tarea con periodo y plazo. La tarea mensual del §7 está retirada.
 
 > ⚠️ **Corrección 16-sep-2026 (foto de la placa oficial)**: el registro es **A/JA/00060** — «AT», **apartamentos
 > turísticos, conjunto rural, categoría 1 llave, unidades 1 a 5**. No VTAR/JA/00044 (ese número no es el nuestro).
