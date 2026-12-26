@@ -613,3 +613,9 @@ export const Confirmar = ({
         </div>
     </Hoja>
 );
+
+// Name for greetings. «Mari» is always half of a name (Mari Carmen): the panel greeted her with «Buenos días, Mari».
+export const nombreDePila = (completo) => {
+    const [uno = '', dos] = String(completo || '').trim().split(/\s+/);
+    return dos && /^mari$/i.test(uno) ? `${uno} ${dos}` : uno;
+};

@@ -8,7 +8,7 @@ import {
     hoyISO, aISO, aFecha, fechaEnPalabrasRelativa, fechaCorta, saludo,
     pendienteDe, canalSiImporta, loPagaElPortal, netoDelPortal, cuandoPagaElPortal,
     seCobraConTarjetaDelPortal,
-    HORA_ENTRADA, HORA_SALIDA, sumarDias, sinPruebas,
+    HORA_ENTRADA, HORA_SALIDA, sumarDias, sinPruebas, nombreDePila,
 } from './ui';
 import { recordatorioEnPalabras } from './checkin/datos';
 
@@ -118,7 +118,7 @@ const PanelHome = ({ ir, perfil, secciones = [] }) => {
     }, [hoy, intento]);
 
     const tarjetas = secciones.filter((s) => s.id !== 'inicio');
-    const nombre = (perfil?.full_name || '').split(' ')[0];
+    const nombre = nombreDePila(perfil?.full_name);
 
     if (cargando) return <Cargando texto="Mirando cómo va el día…" />;
 

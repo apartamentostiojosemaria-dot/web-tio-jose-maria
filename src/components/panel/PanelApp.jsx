@@ -4,7 +4,7 @@ import {
     Sun, CalendarDays, PlusCircle, BookMarked, Users, Euro, Tag, Shield,
     LogOut, ChevronLeft, LayoutGrid, Menu,
 } from 'lucide-react';
-import { Cargando, Hoja, Confirmar, hayHojaAbierta, soltarHojas } from './ui';
+import { Cargando, Hoja, Confirmar, hayHojaAbierta, soltarHojas, nombreDePila } from './ui';
 
 // ============================================================
 // PanelApp — el armazón del panel sencillo (/panel)
@@ -231,7 +231,7 @@ const PanelApp = ({ perfil }) => {
         window.history.replaceState({ ...(window.history.state || {}), panel: true, vista: nueva }, '', direccionDe(nueva));
     }, []);
     const props = { ir, volver, perfil, params: vista.params || {}, protegerSalida, pasoAtras, recordarEnDireccion };
-    const nombre = (perfil?.full_name || perfil?.email || '').split(' ')[0];
+    const nombre = nombreDePila(perfil?.full_name || perfil?.email);
     // Cambiar de vista: solo quien tiene el panel completo. La madre (staff) no lo ve.
     const esAdmin = perfil?.role === 'admin';
 
