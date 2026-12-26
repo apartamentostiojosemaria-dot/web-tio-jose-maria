@@ -45,6 +45,30 @@ const STATIC_ROUTES = [
     '/404',
 ];
 
+// --- Guest links (26-dec-2026) ------------------------------------------
+//
+// /guia/<code>, /precheckin?code=, /reservar/confirmada, /datos/<token> and /baja depend on a private code, so they
+// cannot be prerendered. nginx answered them with the 404 page: the page painted fine once React loaded, but the
+// status was 404 and the WhatsApp/email link preview said "Página no encontrada". They now get their own shell:
+// the bare Vite template (read BEFORE the prerender overwrites dist/index.html with the home), noindex, own title.
+function writeGuestShell() {
+    const title = 'Tu estancia en Tío José María';
+    const description = 'Tu reserva, cómo llegar y todo lo de la casa.';
+    const html = readFileSync(join(DIST, 'index.html'), 'utf8')
+        .replace(/<title>[^<]*<\/title>/i, `<title>${title}</title>`)
+        .replace(/<meta[^>]+name=["']robots["'][^>]*\/?>/i, '<meta name="robots" content="noindex, nofollow">')
+        .replace(/<\/head>/i, `    <meta property="og:title" content="${title}">
+    <meta property="og:description" content="${description}">
+    <meta property="og:image" content="${SITE_URL}/og-default.jpg">
+</head>`);
+    if (!html.includes(`<title>${title}</title>`) || !html.includes('content="noindex, nofollow"')) {
+        throw new Error('[prerender] guest shell: the template changed, title or robots not replaced');
+    }
+    writeFileSync(join(DIST, 'huesped.html'), html, 'utf8');
+    console.log('[prerender] huesped.html (guest links shell)');
+}
+writeGuestShell();
+
 if (process.env.PRERENDER === 'skip') {
     console.log('[prerender] PRERENDER=skip → omitiendo');
     process.exit(0);
