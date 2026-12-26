@@ -1,5 +1,12 @@
 # INE — Encuesta mensual de ocupación (EOTR)
 
+> ⚠️ **Corrección 26-dic-2026 (correos del INE en el buzón de los apartamentos)**: la encuesta que nos preguntaron es la
+> de **apartamentos turísticos (EOAP), por quincenas**, no la rural (EOTR) que describe este documento. El INE escribió de
+> feb-2024 al 9-ene-2025 (último: 2.ª quincena de dic-2024) y **desde entonces no hay ningún correo suyo**. Es por muestreo:
+> si no escribe, no hay nada que mandar. Antes de reutilizar el cálculo, rehacerlo sobre el cuestionario de la EOAP.
+> Envío automático: el INE admite XML y servicio web según la metodología EOAP; documentación técnica encontrada solo la de
+> hoteles (IRIA, feb-2026), con un código de control de un solo uso por cuestionario. El portal antiguo (ARCE) no responde.
+
 > ⚠️ **Corrección 16-sep-2026 (foto de la placa oficial)**: el registro es **A/JA/00060** — «AT», **apartamentos
 > turísticos, conjunto rural, categoría 1 llave, unidades 1 a 5**. No VTAR/JA/00044 (ese número no es el nuestro).
 > Régimen: apartamentos turísticos (Decreto 194/2010), no vivienda turística de alojamiento rural (Decreto 20/2002).
