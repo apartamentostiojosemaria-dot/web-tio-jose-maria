@@ -9,6 +9,7 @@ import {
     crearReserva, apuntarCobro, mandarConfirmacion, pedirEnlaceDePago, masUnDia,
 } from './nueva-reserva/datos';
 import { explicarError } from './nueva-reserva/textos';
+import { useRobotMisterplan } from './robotMisterplan';
 
 // ============================================================
 // NuevaReservaPanel — Apuntar reserva
@@ -35,9 +36,6 @@ import { explicarError } from './nueva-reserva/textos';
 // calendario. Al terminar: ir('reserva', { reservaId }).
 // ============================================================
 
-/** true mientras MisterPlan mande en los canales. Se apaga al cerrar F2. */
-const CONVIVENCIA_MISTERPLAN = true;
-
 const VALORES_INICIALES = {
     // paso 1
     entrada: '',
@@ -63,6 +61,7 @@ const VALORES_INICIALES = {
 };
 
 const NuevaReservaPanel = ({ ir, volver, params = {}, protegerSalida, pasoAtras }) => {
+    const robot = useRobotMisterplan();
     const [paso, setPaso] = useState(1);
     const [valores, setValores] = useState(() => ({
         ...VALORES_INICIALES,
@@ -240,14 +239,17 @@ const NuevaReservaPanel = ({ ir, volver, params = {}, protegerSalida, pasoAtras 
         <div>
             <Progreso paso={paso} onAtras={atras} />
 
-            {/* Mientras MisterPlan siga siendo el channel manager (F2 del plan),
-                Booking y Airbnb solo se enteran de lo que se apunta ALLÍ. Quitar
-                este aviso el día que TJM mande la disponibilidad a los canales. */}
-            {CONVIVENCIA_MISTERPLAN && paso === 1 && (
+            {/* Booking y Airbnb solo se enteran de lo que hay en MisterPlan. Si el
+                robot está en marcha lo lleva él; si no, hay que apuntarla a mano. */}
+            {robot && paso === 1 && (robot.robot ? (
+                <Aviso tono="bien" className="mb-5"
+                    titulo="Apúntala solo aquí."
+                    texto="Al guardarla se cierran solas esas noches en MisterPlan, Booking y Airbnb." />
+            ) : (
                 <Aviso tono="atencion" className="mb-5"
                     titulo="Apúntala también en MisterPlan."
-                    texto="De momento Booking y Airbnb solo cierran las fechas que se apuntan en MisterPlan. Si la apuntas solo aquí, ellos siguen vendiéndolas." />
-            )}
+                    texto="Ahora mismo no se está pasando sola. Si la apuntas solo aquí, Booking y Airbnb siguen vendiendo esas noches." />
+            ))}
 
             {paso === 1 && (
                 <Paso1Cuando

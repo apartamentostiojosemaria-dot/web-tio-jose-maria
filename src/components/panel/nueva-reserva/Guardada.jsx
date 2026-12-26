@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Copy, Check, PlusCircle } from 'lucide-react';
 import { Boton, Aviso, formatoEuro, fechaEnPalabras } from '../ui';
 import { Linea } from './piezas';
+import { useRobotMisterplan } from '../robotMisterplan';
 
 // ============================================================
 // Guardada — la pantalla de "ya está"
@@ -11,8 +12,30 @@ import { Linea } from './piezas';
 // lo decimos aquí, no en un sitio del que ya se ha ido.
 // ============================================================
 
+// Las noches, en Booking y Airbnb. Solo dice «cerradas» cuando el robot ha
+// vuelto a leer MisterPlan y las ha visto cerradas.
+const CierreEnPortales = ({ reservaId }) => {
+    const e = useRobotMisterplan(reservaId);
+    if (!e || e.noches === 0) return null;
+    if (e.listo) return (
+        <Aviso tono="bien" className="mb-4"
+            titulo="Esas noches ya están cerradas en MisterPlan"
+            texto="Booking y Airbnb dejan de venderlas en unos minutos. No tienes que hacer nada más." />
+    );
+    if (!e.robot || e.tarde) return (
+        <Aviso tono="atencion" className="mb-4"
+            titulo="Apúntala también en MisterPlan"
+            texto="No se ha pasado sola. Hasta que esté allí, Booking y Airbnb siguen vendiendo esas noches." />
+    );
+    return (
+        <Aviso tono="info" className="mb-4"
+            titulo="Cerrando esas noches en Booking y Airbnb…"
+            texto="Tarda un par de minutos. Puedes salir de aquí: si algo falla, te llega un aviso al móvil." />
+    );
+};
+
 const Guardada = ({ resultado, alVerReserva, alApuntarOtra }) => {
-    const { codigo, nombre, apartamento, entrada, salida, total, cobrado, cobroFallido, correo, enlace } = resultado;
+    const { reservaId, codigo, nombre, apartamento, entrada, salida, total, cobrado, cobroFallido, correo, enlace } = resultado;
     const [copiado, setCopiado] = useState(false);
     const pendiente = Math.max(0, total - cobrado);
 
@@ -47,6 +70,9 @@ const Guardada = ({ resultado, alVerReserva, alApuntarOtra }) => {
                 <Linea etiqueta="Cobrado">{formatoEuro(cobrado)}</Linea>
                 <Linea etiqueta="Queda por cobrar" fuerte>{formatoEuro(pendiente)}</Linea>
             </div>
+
+            {/* ---------- Booking y Airbnb ---------- */}
+            <CierreEnPortales reservaId={reservaId} />
 
             {/* ---------- El cobro, si no se ha podido apuntar ---------- */}
             {cobroFallido && (

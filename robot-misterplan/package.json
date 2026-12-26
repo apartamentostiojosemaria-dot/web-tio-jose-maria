@@ -1,0 +1,9 @@
+{
+  "name": "robot-misterplan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Traslada a MisterPlan, como bloqueos, las noches ocupadas o cerradas del sistema propio.",
+  "scripts": { "start": "node robot.mjs", "test": "node --test" },
+  "dependencies": { "puppeteer-core": "26.3.0" }
+}

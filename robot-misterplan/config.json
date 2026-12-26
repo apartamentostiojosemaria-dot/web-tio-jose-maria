@@ -1,0 +1,9 @@
+{
+  "supabase_url": "https://nmtukksbzbnuzqsksdmw.supabase.co",
+  "supabase_publica": "sb_publishable_c9yYvracSgXQm_VIV6UXUw_UZDOnX00",
+  "misterplan_url": "https://www.mrplan.es/scr/modulos/TCloudV2/initInterface.php",
+  "establecimiento": "582460",
+  "usuario": "tiojose",
+  "chrome": "/usr/bin/google-chrome",
+  "apartamentos": { "albahaca": 2, "tomillo": 3, "lavanda": 4, "romero": 5 }
+}
