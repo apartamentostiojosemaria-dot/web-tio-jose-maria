@@ -16,9 +16,11 @@
 - `0093` y `0094` aplicadas: la clave pública lee solo las columnas que enseña la web; lo interno, solo el equipo con
   `tjm_apartamentos_gestion()`; el calendario público, con `tjm_fechas_ocupadas()`. Orden: `0093` → web publicada → `0094`.
 - Visto en producción: portada, ficha, calendario, precheckin y guía con una reserva `test` (borrada), todo el panel y la vista completa.
-- Encontrado y sin arreglar (ya estaba): `/reservar` no llega a apartar las fechas para un visitante (`create_booking_hold` corre con
-  los permisos de quien llama y `INSERT … RETURNING` choca con la RLS). Ensayado y deshecho: con `SECURITY DEFINER` aparta y rechaza
-  el solape; al hacerlo, repetir dentro las comprobaciones de la política (nombre, correo, 30 noches, 1-10 personas). Stripe sigue en modo prueba.
+- **Reservar en `/reservar` vuelve a funcionar** (`0095`): `create_booking_hold` corría con los permisos del visitante y
+  `INSERT … RETURNING` chocaba con la RLS, así que fallaba siempre. Ahora es `SECURITY DEFINER` y comprueba dentro nombre, correo,
+  personas (1-10), 30 noches y tres reservas a medias por correo. Con Stripe en modo prueba (`cs_test_…`) la página termina en WhatsApp
+  con el mensaje escrito; con la clave real pasa a cobrar sola, sin tocar código. Orden: web publicada → `0095`.
+  `0096`: la búsqueda ya no ofrece un apartamento retenido. Visto en producción como visitante, en tamaño de teléfono; prueba borrada.
 - También de antes: `v_channel_sync_status` tarda 4 s (hasta 7,5; el límite son 8) porque `channel_sync_log_read` llama a `is_staff()`
   por fila; con `(select is_staff())`, 0,13 s. Y `/admin` abierto de golpe manda a `/panel` aunque haya sesión (`App.jsx`, no espera a `getSession`).
 

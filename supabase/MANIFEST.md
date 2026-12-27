@@ -127,6 +127,8 @@ en este MANIFEST**. Un único agente aplica DDL; el resto no toca el esquema.
 | `0092_robot_misterplan_no_insiste_sin_validar.sql` | aplicada | Con el dispositivo sin validar en MisterPlan, el robot prueba una vez y espera a que alguien lo valide, en vez de mandar un correo cada hora |
 | `0093_lectura_de_gestion_y_fechas_ocupadas.sql` | aplicada | `tjm_apartamentos_gestion()` (fila completa, solo equipo) y `tjm_fechas_ocupadas()` (calendario público, solo fechas); `check_availability` y `v_channel_sync_status` las usan |
 | `0094_columnas_internas_cerradas_al_visitante.sql` | aplicada | `apartments` se lee por columnas; `blocked_dates`, `guidebooks` e instrucciones dejan de ser públicas |
+| `0095_reservar_desde_la_web_como_visitante.sql` | aplicada | `create_booking_hold` corre con permisos propios y valida dentro; el visitante vuelve a poder apartar fechas |
+| `0096_la_busqueda_ve_las_fechas_retenidas.sql` | aplicada | `check_availability` tiene en cuenta las retenciones de 15 min; mismos precios (1.897 búsquedas comparadas) |
 
 ### Lo que añadió `0002`
 - **`guest_bookings`**: `channel`, `external_locator`, `commission_pct`, `commission_amount`,
