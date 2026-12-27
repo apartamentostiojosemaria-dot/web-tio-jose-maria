@@ -10,6 +10,13 @@ MisterPlan cierre Booking y Airbnb. No lleva datos del huésped: solo el código
 - **Interruptor:** `update misterplan_robot set activo = false where id;`
 - **Avisos:** `tjm_mp_vigilar` (cada 5 min) al móvil si algo lleva 10 min sin pasar o el robot no responde.
 
+## Si MisterPlan pide activar el dispositivo
+
+El robot lo intenta **una vez** (un solo correo «Acceso desde un nuevo dispositivo» con `X11;Linuxx86_64` y la IP del
+servidor) y espera. Vuelve a entrar solo cuando llega al buzón un «Navegador autenticado», o al día siguiente.
+El enlace caduca. Para pedir uno nuevo: `update misterplan_robot set rechazo_at = null where id;`
+El 26-dic-2026 MisterPlan olvidó a la vez el robot y el móvil de la familia; reintentar sin parar llenó el buzón de avisos.
+
 ## Instalar o actualizar
 
     tar cf - --exclude node_modules . | ssh SERVIDOR 'rm -rf /root/robot-misterplan-subida && mkdir /root/robot-misterplan-subida && tar xf - -C /root/robot-misterplan-subida && bash /root/robot-misterplan-subida/instalar/instalar.sh'

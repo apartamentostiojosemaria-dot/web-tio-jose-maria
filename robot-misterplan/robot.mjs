@@ -48,6 +48,11 @@ async function conPlanning(tarea) {
         const url = `${cfg.misterplan_url}?tipo_elemento=1&id_elemento=${cfg.establecimiento}`;
         await p.goto(url, { waitUntil: 'networkidle2', timeout: 60000 });
 
+        // A dead session (or a device MisterPlan no longer knows) is bounced to the login page by script, seconds
+        // AFTER the app page has loaded. Wait for one of the two before deciding which one this is.
+        await p.waitForFunction(() => document.querySelector('input[name=AS_int_campo_pass]')
+            || document.querySelector('#selector_casa')?.selectedOptions?.[0]?.text.trim(), { timeout: 45000 });
+
         if (await p.$('input[name=AS_int_campo_pass]')) {
             await p.type('input[name=AS_int_campo_usu]', secreto('usuario'));
             await p.type('input[name=AS_int_campo_pass]', secreto('clave'));
@@ -119,6 +124,9 @@ async function pasada({ cerrar, abrir, releer }) {
 async function unaVuelta({ forzar = false, releerYa = false } = {}) {
     const t = await rpc('tjm_mp_robot_tarea', {});
     if (!t.activo && !forzar) return 'apagado';
+    // Device not validated: every try mails the family a new link. The database says when it is worth trying again
+    // (someone validated a device, a day went by, or a person asked for a link).
+    if (t.esperar_validacion && !forzar) return 'esperando_validacion';
     if (!t.cerrar.length && !t.abrir.length && !releerYa) return 'nada';
     if (!t.cerrar.length && !t.abrir.length && !t.releer.length) { await conPlanning(null); await parte('ok'); return 'sesion_ok'; }
     log(`pasada · cerrar ${t.cerrar.length} · abrir ${t.abrir.length} · releer ${t.releer.length}`);
@@ -144,13 +152,15 @@ if (arg === '--entrar') {
             const toca = Date.now() - ultima > RELEER_CADA;
             const r = await unaVuelta({ releerYa: toca });
             if (r === 'hecho' || r === 'sesion_ok') ultima = Date.now();
+            if (r === 'esperando_validacion') ultima = 0; // the first pass after validating re-reads everything
             seguidos = 0;
         } catch (e) {
             seguidos++;
             log('error ·', e.message.split('\n')[0]);
             await parte(e.estado || (e.message === 'con_fallos' ? 'ok' : 'error'), e.message.split('\n')[0]).catch(() => {});
             // A rejected password is not hammered: every try could lock the family's account.
-            pausa = e.estado ? 60 * 60e3 : Math.min(60e3 * 2 ** Math.min(seguidos - 1, 4), 15 * 60e3);
+            // Not validated: keep asking the database, which holds the next try back (0092).
+            pausa = e.estado === 'validar' ? POR_SEGUNDOS * 1000 : e.estado ? 60 * 60e3 : Math.min(60e3 * 2 ** Math.min(seguidos - 1, 4), 15 * 60e3);
         }
         await dormir(pausa);
     }
