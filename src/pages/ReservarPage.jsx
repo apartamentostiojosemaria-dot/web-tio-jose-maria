@@ -168,9 +168,10 @@ const ReservarPage = () => {
                 } catch { /* no rompe la reserva si la auditoría falla */ }
             }
 
-            // 2. Pedir sesión Stripe Checkout y redirigir. Si la edge function
-            //    no está configurada todavía (sin STRIPE_SECRET_KEY), el hold
-            //    queda creado y mostramos pantalla de cierre por WhatsApp.
+            // 2. Pedir sesión Stripe Checkout y redirigir. Sin Stripe, o con la
+            //    cuenta en modo prueba (cs_test_…, donde nadie puede pagar), el
+            //    hold queda creado y se cierra por WhatsApp. Con la clave real
+            //    pasa a cobrar solo.
             try {
                 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
                 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -184,10 +185,10 @@ const ReservarPage = () => {
                     body: JSON.stringify({ bookingCode: row.booking_code }),
                 });
                 if (res.ok) {
-                    const { url } = await res.json();
-                    if (url) { window.location.href = url; return; }
+                    const { url, sessionId } = await res.json();
+                    if (url && !String(sessionId || '').startsWith('cs_test_')) { window.location.href = url; return; }
                 }
-                // Stripe no configurado o error → fallback a pantalla WhatsApp
+                // Stripe sin configurar, en pruebas o con error → WhatsApp
                 irAPaso('done');
             } catch {
                 irAPaso('done');
@@ -196,6 +197,10 @@ const ReservarPage = () => {
             const msg = err.message || '';
             if (msg.includes('apartment_not_available') || msg.includes('no_overlap_bookings')) {
                 setHoldError('Justo ese apartamento ya no está libre para esas fechas. Vuelve atrás y elige otro.');
+            } else if (msg.includes('stay_too_long')) {
+                setHoldError('Para más de 30 noches, escríbenos por WhatsApp y lo preparamos contigo.');
+            } else if (msg.includes('too_many_holds')) {
+                setHoldError('Ya tienes tres reservas a medias con este correo. Escríbenos por WhatsApp y la terminamos contigo.');
             } else {
                 // The technical message goes to the console, never to the guest.
                 // eslint-disable-next-line no-console
@@ -280,7 +285,8 @@ const ReservarPage = () => {
                     )}
 
                     {step === 'done' && holdResult && (
-                        <BookingHeldSuccess hold={holdResult} selected={selected} onReset={reset} />
+                        <BookingHeldSuccess hold={holdResult} selected={selected} checkIn={checkIn} checkOut={checkOut}
+                            guests={guests} name={`${guestForm.name.trim()} ${guestForm.surname.trim()}`.trim()} onReset={reset} />
                     )}
                 </div>
             </main>
@@ -506,39 +512,39 @@ const GuestForm = ({ selected, checkIn, checkOut, guests, form, setForm, holding
         <button type="submit" disabled={holding || !form.accept}
             aria-describedby={!form.accept ? 'falta-aceptar' : undefined}
             className="mt-6 w-full inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full font-bold text-white bg-primary shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:hover:translate-y-0">
-            {holding ? 'Reservando…' : <>Reservar y pagar {formatPrice(selected.total_price)} <ArrowRight size={18} aria-hidden="true" /></>}
+            {holding ? 'Reservando…' : <>Reservar por {formatPrice(selected.total_price)} <ArrowRight size={18} aria-hidden="true" /></>}
         </button>
 
         <p className="mt-4 text-xs text-gray-500 text-center max-w-md mx-auto">
-            Tu apartamento queda reservado durante 15 minutos mientras completas el pago. Pago 100% seguro con tarjeta,
-            procesado por Stripe.
+            Te guardamos el apartamento 15 minutos. El pago va en el paso siguiente.
         </p>
     </form>
 );
 
-const BookingHeldSuccess = ({ hold, selected, onReset }) => {
-    const message = `Hola, acabo de reservar ${selected.name} (${hold.booking_code}). Total ${formatPrice(hold.total_price)}. ¿Me confirmáis cómo pagar?`;
+const BookingHeldSuccess = ({ hold, selected, checkIn, checkOut, guests, name, onReset }) => {
+    const estancia = `del ${fechaCortaWeb(checkIn)} al ${fechaCortaWeb(checkOut)}, ${guests} ${guests === 1 ? 'persona' : 'personas'}`;
+    const message = `Hola, soy ${name}. Quiero reservar ${selected.name} ${estancia}. Total ${formatPrice(hold.total_price)}, código ${hold.booking_code}. ¿Cómo os lo pago?`;
     return (
         <div className="bg-gradient-to-br from-rural-50 to-white rounded-3xl border border-gray-100 shadow-xl p-8 md:p-12 text-center">
             <div className="w-14 h-14 mx-auto mb-6 rounded-full bg-rural-700 flex items-center justify-center text-white">
                 <Check size={24} aria-hidden="true" />
             </div>
             <h2 className="font-serif text-2xl md:text-3xl font-bold text-text-primary mb-3">
-                Tu reserva está apartada
+                Falta un paso: mándanos el WhatsApp
             </h2>
             <p className="text-gray-700 mb-2">
                 Código <span className="font-mono font-bold text-primary">{hold.booking_code}</span>
             </p>
             <p className="text-gray-700 mb-6">
-                {selected.name} · {formatPrice(hold.total_price)}
+                {selected.name}, {estancia} · {formatPrice(hold.total_price)}
             </p>
-            <p className="text-sm text-gray-600 max-w-md mx-auto mb-8 leading-relaxed">
-                Te hemos guardado el apartamento durante 15 minutos. Mientras terminamos de afinar la pasarela de pago online, escríbenos por WhatsApp con el código y te decimos cómo confirmar la reserva (transferencia o Bizum, lo que prefieras).
+            <p className="text-base text-gray-700 max-w-md mx-auto mb-8 leading-relaxed">
+                Te guardamos el apartamento 15 minutos. El mensaje ya va escrito: envíalo y te decimos cómo pagar, por transferencia o Bizum. La reserva es firme cuando te lo confirmemos.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <a href={whatsappLink(message)} target="_blank" rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold text-white bg-primary shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
-                    <MessageCircle size={18} aria-hidden="true" /> Cerrar por WhatsApp
+                    <MessageCircle size={18} aria-hidden="true" /> Enviar el WhatsApp
                 </a>
                 <button type="button" onClick={onReset}
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold border-2 border-primary text-primary hover:-translate-y-0.5 transition-all">
