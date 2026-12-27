@@ -52,7 +52,7 @@ const ApartmentsManager = () => {
 
     async function fetchApartments() {
         setLoading(true);
-        const { data, error } = await supabase.from('apartments').select('*').order('id');
+        const { data, error } = await supabase.rpc('tjm_apartamentos_gestion').order('id');
         if (error) {
             logError('fetchApartments', error);
             alert(userErrorMessage('Error al cargar apartamentos.'));

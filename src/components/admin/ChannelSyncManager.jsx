@@ -66,11 +66,11 @@ const ChannelSyncManager = () => {
         // dejar la pantalla en blanco sin explicar por qué.
         const columnasCompletas = `id, slug, name, is_active, ${CANALES.map(c => c.columna).join(', ')}`;
         let apts = null;
-        const conTodas = await supabase.from('apartments')
+        const conTodas = await supabase.rpc('tjm_apartamentos_gestion')
             .select(columnasCompletas).eq('is_active', true).order('name');
         if (conTodas.error) {
             pendientes.push('Faltan columnas de canales en `apartments` (Escapada Rural, CasasRurales.net o Holidu). Aplicar las migraciones 0006 y 0022.');
-            const basico = await supabase.from('apartments')
+            const basico = await supabase.rpc('tjm_apartamentos_gestion')
                 .select('id, slug, name, is_active, airbnb_ical_url, booking_ical_url')
                 .eq('is_active', true).order('name');
             apts = basico.data || [];

@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { logError } from '../utils/logger';
 
+// Public pages ask for the columns they show, never `select('*')`.
+const APARTMENT_COLUMNS = 'id, name, slug, description, short_description, highlight, capacity_people, bed_config, bathrooms, num_habitaciones, tiene_internet, images, features, amenities, is_active, price_low, price_high, registration_number, updated_at';
+
 export function useWebConfig() {
     const [config, setConfig] = useState({});
     const [loading, setLoading] = useState(true);
@@ -41,7 +44,7 @@ export function useApartment(slug) {
             setLoading(true);
             const { data, error } = await supabase
                 .from('apartments')
-                .select('*')
+                .select(APARTMENT_COLUMNS)
                 .eq('slug', slug)
                 .single();
             if (error) {
@@ -65,7 +68,7 @@ export function useApartments() {
 
     useEffect(() => {
         const fetchApartments = async () => {
-            const { data, error } = await supabase.from('apartments').select('*').order('id');
+            const { data, error } = await supabase.from('apartments').select(APARTMENT_COLUMNS).order('id');
             if (error) {
                 logError('useApartments', error);
                 setError(error);
@@ -332,9 +335,7 @@ export function useBlockedDates(apartmentId) {
         const fetchBlockedDates = async () => {
             setLoading(true);
             const { data, error } = await supabase
-                .from('blocked_dates')
-                .select('*')
-                .eq('apartment_id', apartmentId);
+                .rpc('tjm_fechas_ocupadas', { p_apartment_id: apartmentId });
             if (error) {
                 logError('useBlockedDates', error);
                 setError(error);

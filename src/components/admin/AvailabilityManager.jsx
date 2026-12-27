@@ -47,7 +47,7 @@ const AvailabilityManager = () => {
     }, [selectedApt?.id]);
 
     async function fetchApartments() {
-        const { data } = await supabase.from('apartments').select('*').order('name');
+        const { data } = await supabase.from('apartments').select('id, name, slug, capacity_people, price_low, price_high, images').order('name');
         if (data) {
             setApartments(data);
             if (data.length > 0) setSelectedApt(data[0]);
