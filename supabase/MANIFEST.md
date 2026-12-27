@@ -125,6 +125,8 @@ en este MANIFEST**. Un único agente aplica DDL; el resto no toca el esquema.
 | `0090_aviso_cuando_escribe_el_ine.sql` | aplicada | Cuando `misterplan-correo` registra un correo de ine.es (`kind='ine'`), avisa al móvil y abre una tarea para Jesús; sustituye a la tarea mensual de 0007 |
 | `0091_el_formulario_no_ensena_un_correo_de_relleno.sql` | aplicada | El check-in deja vacía la casilla del correo si solo tenemos uno de relleno o el de paso de Booking; así el huésped escribe el suyo |
 | `0092_robot_misterplan_no_insiste_sin_validar.sql` | aplicada | Con el dispositivo sin validar en MisterPlan, el robot prueba una vez y espera a que alguien lo valide, en vez de mandar un correo cada hora |
+| `0093_lectura_de_gestion_y_fechas_ocupadas.sql` | aplicada | `tjm_apartamentos_gestion()` (fila completa, solo equipo) y `tjm_fechas_ocupadas()` (calendario público, solo fechas); `check_availability` y `v_channel_sync_status` las usan |
+| `0094_columnas_internas_cerradas_al_visitante.sql` | aplicada | `apartments` se lee por columnas; `blocked_dates`, `guidebooks` e instrucciones dejan de ser públicas |
 
 ### Lo que añadió `0002`
 - **`guest_bookings`**: `channel`, `external_locator`, `commission_pct`, `commission_amount`,

@@ -12,7 +12,17 @@
 <!-- AAAA-MM-DD · Control NN (nombre) · aprobado por <persona y función> · prueba: <dónde está la evidencia> -->
 - ninguno todavía
 
-## Última sesión (2026-12-08) · Search Console: una URL por página y 404 sin canónica
+## Última sesión (2026-12-27) · permisos de lectura por columnas
+- `0093` y `0094` aplicadas: la clave pública lee solo las columnas que enseña la web; lo interno, solo el equipo con
+  `tjm_apartamentos_gestion()`; el calendario público, con `tjm_fechas_ocupadas()`. Orden: `0093` → web publicada → `0094`.
+- Visto en producción: portada, ficha, calendario, precheckin y guía con una reserva `test` (borrada), todo el panel y la vista completa.
+- Encontrado y sin arreglar (ya estaba): `/reservar` no llega a apartar las fechas para un visitante (`create_booking_hold` corre con
+  los permisos de quien llama y `INSERT … RETURNING` choca con la RLS). Ensayado y deshecho: con `SECURITY DEFINER` aparta y rechaza
+  el solape; al hacerlo, repetir dentro las comprobaciones de la política (nombre, correo, 30 noches, 1-10 personas). Stripe sigue en modo prueba.
+- También de antes: `v_channel_sync_status` tarda 4 s (hasta 7,5; el límite son 8) porque `channel_sync_log_read` llama a `is_staff()`
+  por fila; con `(select is_staff())`, 0,13 s. Y `/admin` abierto de golpe manda a `/panel` aunque haya sesión (`App.jsx`, no espera a `getSession`).
+
+## Sesión anterior (2026-12-08) · Search Console: una URL por página y 404 sin canónica
 - Encargo de Jesús (vía Muse, #agentes). En Search Console el sitemap está sano: 16 indexadas, 3 del blog pendientes de Google y 0 redirecciones.
 - `nginx.conf`: las URLs con barra final pasan con 301 a la URL sin barra (salvo `/maqueta/` y `/assets/`), y los `…/feed/` y `/search/…` del WordPress viejo pasan con 301 a su página.
 - 404: el cuerpo ya es `/404/index.html` (NotFound prerenderizado, `noindex, nofollow` y sin canónica), no la portada con «index, follow»; `/404` pedido a mano da 404. `PageHead` no pone canónica en las páginas con noindex. Fuera `public/404.html` (lo que quedaba de GitHub Pages).

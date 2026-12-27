@@ -34,6 +34,8 @@
   - Pendiente de Jesús: activar «contraseñas filtradas» en Supabase → Authentication → Sign In / Providers → Email.
   - Edge functions con `verify_jwt = false` (23 de las 25 declaradas en `config.toml`) se defienden dentro: firma HMAC de enlaces (`BOOKING_SIGN_SECRET`),
     firma de webhooks (Stripe, Resend), llave de cron en Vault, clave de servicio. Detalle por función en `docs/TRD.md`.
+  - Darse de alta con un correo es libre: `authenticated` sin perfil de equipo se trata como público (`0094`). Con la clave
+    pública no se leen las columnas internas de `apartments`, ni `blocked_dates`, ni `guidebooks`. En la web, nunca `select('*')` sobre `apartments`.
   - Tabla por tabla: `docs/DATABASE.md`.
 
 - Registro de accesos:

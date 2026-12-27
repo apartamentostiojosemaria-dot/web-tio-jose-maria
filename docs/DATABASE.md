@@ -23,12 +23,12 @@
 |---|---|---|
 | `guest_bookings` | reserva (tabla central; no existe `bookings`). Canal, cobro, datos de pago A.4.d, sellos de correos | anon/auth INSERT solo `pending`/`hold`; SELECT el dueño (email del JWT) o admin; staff y admin todo |
 | `booking_payments` | un apunte por cobro (negativo = devolución), recalcula `paid_amount` | staff, admin, SR |
-| `apartments` | los 4 apartamentos, precios, URLs iCal de cada canal | SELECT público; escribe admin |
+| `apartments` | los 4 apartamentos, precios, URLs iCal de cada canal | SELECT público **columna a columna** (`0094`): iCal, cerradura, fianza, `anuncio_urls` y `beds24_room_id` solo el equipo, con `tjm_apartamentos_gestion()`; una columna nueva nace cerrada; escribe admin |
 | `datos_titular_envio` | envíos cifrados del formulario `/datos/:token` (datos del titular para Stripe; migr. `0076`). Solo cifrado RSA-OAEP + AES-GCM; enlace de un uso, caduca a 7 días; se borra al leer (`clients/tio-jose-maria/scripts/datos-titular.py` del OS) o por el cron `tjm-purgar-datos-titular` | sin políticas: solo service role |
 | `beds24_bookings` | **histórico, sin uso desde el 2-dic-2026** (tubería retirada en `0086`, decisión 34 descartada). Era el **espejo** de las reservas de Beds24 (migr. `0077`): una fila por reserva de Beds24 (`beds24_id`), con fechas, estado, canal y huésped. No entra en `guest_bookings` mientras `beds24_config.promover_reservas` = false | sin políticas: solo service role |
 | `beds24_pendientes` | cola de apartamentos por mandar a Beds24 (migr. `0079`): la llena el disparador (viejo y nuevo), histórico: disparadores y cron retirados en `0086` | sin políticas: solo service role |
 | `beds24_config` / `beds24_sync_log` | ajustes de la tubería Beds24 (propiedad, envío activo, promover, cursor) y una fila por pasada (enviados, leídas, créditos, error) | sin políticas: solo service role |
-| `blocked_dates` | días cerrados y bloqueos de canal (`external_kind` reserved/closed) | SELECT público; staff y admin escriben |
+| `blocked_dates` | días cerrados y bloqueos de canal (`external_kind` reserved/closed) | solo staff y admin (`0094`); el calendario público pide las fechas a `tjm_fechas_ocupadas()` |
 | `high_seasons` · `pricing_rules` | temporadas y reglas de precio (`special_price`, última hora) | SELECT público (`pricing_rules`: `active`); staff y admin escriben |
 | `addons` · `booking_addons` | extras y extras por reserva | `addons` SELECT anon si `active`; escriben staff/admin · `booking_addons` admin |
 | `discount_codes` | códigos de descuento | admin; el titular lee los suyos |
@@ -74,7 +74,7 @@
 | `protocols` · `internal_documents` | manual y documentos internos | admin; SR |
 | `owner_reports` | informe mensual al titular | admin |
 | `access_codes` | códigos de cerradura (sin uso: check-in en persona) | SELECT admin; SR |
-| `apartment_instructions` | instrucciones del apartamento | SELECT autenticados; admin escribe |
+| `apartment_instructions` | instrucciones del apartamento | SELECT equipo o huésped con reserva a su correo (`0094`); admin escribe |
 
 - `tjm_revisiones` (`0061`): una fila por problema abierto de un proceso del negocio (ministerio, mantenimiento,
   canales, correo, sistema), con `quien` (familia · jesus · sistema · gerente). La rellena `tjm_revisar()` cada hora (:40) y
@@ -91,7 +91,8 @@
 | `routes` · `local_places` · `local_events` | rutas, directorio del pueblo, eventos | SELECT público; admin |
 | `blog_posts` | blog | SELECT público si `published`; admin |
 | `reviews` | opiniones | SELECT público; INSERT el autenticado (las suyas); admin |
-| `guidebooks` · `guest_guides` | manual digital y guías | SELECT anon / público; admin |
+| `guidebooks` | manual del huésped | solo admin (`0094`); el huésped lo lee con su código (`tjm_ficha_huesped`) |
+| `guest_guides` | guías | SELECT público; admin |
 | `documents` | documentos para huéspedes por `visibility` | público si `publico`; autenticado si `solo_clientes`; admin |
 | `hinojares_content` · `local_content` · `festival_books` · `festival_book_entries` | contenido del pueblo | SELECT público; admin. Sin referencias en `src/` |
 
