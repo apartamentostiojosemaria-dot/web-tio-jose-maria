@@ -166,7 +166,7 @@ export default function ElegirDias({ valor, onCambio, marcas = [], min, estancia
     return (
         <div className="w-full max-w-[560px] min-w-0">
             <div className="flex items-center gap-1 mb-1">
-                <strong aria-live="polite" className="flex-1 min-w-0 text-xl text-text-primary">{nombreMes(mes)}</strong>
+                <strong aria-live="polite" className="flex-1 min-w-0 text-base text-text-primary">{nombreMes(mes)}</strong>
                 <button type="button" className={FLECHA} aria-label="Mes anterior" title="Mes anterior"
                     onClick={() => setLunes(primero(otroMes(`${mes}-01`, -1)))}>
                     <ChevronLeft size={26} aria-hidden="true" />
@@ -200,14 +200,14 @@ export default function ElegirDias({ valor, onCambio, marcas = [], min, estancia
                             const uno = x.slice(8) === '01';
                             const clases = [
                                 'relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] my-px',
-                                'text-[17px] leading-none tabular-nums whitespace-nowrap',
+                                'text-base leading-none tabular-nums whitespace-nowrap',
                                 'transition-colors duration-150 motion-reduce:transition-none',
                                 'focus:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:z-10',
                                 elegido
                                     ? 'bg-rural-600 text-white font-bold focus-visible:outline-white focus-visible:-outline-offset-4'
                                     : [
                                         Number(x.slice(5, 7)) % 2 ? 'bg-rural-100' : 'bg-rural-50',
-                                        vedado(x) ? 'text-gray-400' : x < HOY ? 'text-gray-500' : 'text-text-primary',
+                                        x < HOY || vedado(x) ? 'text-gray-600' : 'text-text-primary',
                                         'focus-visible:outline-rural-600 focus-visible:-outline-offset-2',
                                         !vedado(x) && 'hover:ring-1 hover:ring-inset hover:ring-rural-400',
                                         suyas.some((m) => m.aparte) && 'ed-rayado',

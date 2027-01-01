@@ -141,7 +141,7 @@ export const Boton = ({
         className={[
             'inline-flex items-center justify-center gap-2 rounded-2xl font-bold',
             'transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-rural-600/30',
-            'disabled:opacity-45 disabled:cursor-not-allowed',
+            'disabled:bg-gray-200 disabled:text-gray-600 disabled:border-gray-200 disabled:cursor-not-allowed',
             tamano === 'grande' ? 'min-h-[60px] px-6 text-lg' : 'min-h-[52px] px-5 text-base',
             ancho ? 'w-full' : '',
             ESTILOS_BOTON[variante] || ESTILOS_BOTON.principal,

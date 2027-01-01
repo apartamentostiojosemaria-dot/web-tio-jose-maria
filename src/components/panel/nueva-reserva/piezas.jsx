@@ -39,7 +39,7 @@ export const Progreso = ({ paso, onAtras }) => (
             ))}
         </div>
 
-        <h2 className="font-serif text-2xl md:text-3xl font-bold text-text-primary mt-4">
+        <h2 className="font-serif text-3xl font-bold text-text-primary mt-4">
             {NOMBRES_PASO[paso - 1]}
         </h2>
     </div>

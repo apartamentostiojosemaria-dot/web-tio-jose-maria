@@ -79,7 +79,7 @@ export function Cifra({ id, value, onChange, sufijo = '€', ancho = 'w-full' })
                 onChange={(e) => onChange(e.target.value.replace(/[^0-9.,]/g, ''))}
                 className={cx(claseInput, 'min-h-[60px] text-2xl font-bold', largo ? 'pr-24' : 'pr-12')}
             />
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-lg font-bold text-gray-400 pointer-events-none">
+            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-base font-bold text-gray-600 pointer-events-none">
                 {sufijo}
             </span>
         </div>
