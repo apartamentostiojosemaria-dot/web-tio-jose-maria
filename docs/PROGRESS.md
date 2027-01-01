@@ -12,9 +12,14 @@
 <!-- AAAA-MM-DD · Control NN (nombre) · aprobado por <persona y función> · prueba: <dónde está la evidencia> -->
 - ninguno todavía
 
-**2027-01-01** · rama `feat/elegir-dias-arrastrando` (sin publicar): en el panel los días se eligen arrastrando en un calendario (cierres, temporadas, precio especial, apuntar y cambiar reserva) y lo añadido en Precios se puede deshacer. Salen rayadas las noches con reserva, cerrar encima avisa antes, y una estancia se alarga o se acorta arrastrando su último día. Visto con datos inventados en ordenador y en tamaño de móvil (390 y 320); falta probarlo en un teléfono de verdad y el OK de Jesús para publicar.
+**2027-01-01** · rama `feat/elegir-dias-arrastrando`: en el panel los días se eligen arrastrando en un calendario (cierres, temporadas, precio especial, apuntar y cambiar reserva) y lo añadido en Precios se puede deshacer. Salen rayadas las noches con reserva, cerrar encima avisa antes, y una estancia se alarga o se acorta arrastrando su último día. Visto con datos inventados en ordenador y en tamaño de móvil (390 y 320); publicado con el OK de Jesús; falta probarlo en un teléfono de verdad.
 
-## Última sesión (2026-12-27) · permisos de lectura por columnas
+## Última sesión (2027-01-01) · actualización de seguridad de las piezas
+- Web: de 3 fallos críticos y 18 graves a 0 (quedan 5 medios); solo cambia `package-lock.json`. Tareas: de 10 graves a 0, con
+  `trigger.dev` 4.9.10 y `nodemailer` 11. Probado antes en copia aparte: 21 direcciones iguales que las publicadas y 44 pruebas.
+- Volver atrás: revertir este cambio en `main` (publica solo la web y las tareas).
+
+## Sesión anterior (2026-12-27) · permisos de lectura por columnas
 - `0093` y `0094` aplicadas: la clave pública lee solo las columnas que enseña la web; lo interno, solo el equipo con
   `tjm_apartamentos_gestion()`; el calendario público, con `tjm_fechas_ocupadas()`. Orden: `0093` → web publicada → `0094`.
 - Visto en producción: portada, ficha, calendario, precheckin y guía con una reserva `test` (borrada), todo el panel y la vista completa.
