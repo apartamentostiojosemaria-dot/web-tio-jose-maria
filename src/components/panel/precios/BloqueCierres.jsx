@@ -7,10 +7,15 @@
 // hay, para que no parezca que faltan días sin motivo.
 
 import React, { useState } from 'react';
-import { Bloque, Tarjeta, Fila, Campo, Fecha, Texto, ChipsVarios, Boton, BotonFila, Aviso, Vacio } from './ui';
+import { Bloque, Tarjeta, Fila, Campo, Texto, ChipsVarios, Boton, BotonFila, Aviso, Vacio } from './ui';
 import { Confirmar } from '../ui';
 import { rango, hoy, listaY } from './formato';
-import { cerrarDias, quitarCierre } from './datos';
+import { cerrarDias, quitarCierre, leerCierres } from './datos';
+import { recienPuestas } from './deshacer';
+import ElegirTramo from '../calendario/ElegirTramo';
+import ConCalendario from '../calendario/ConCalendario';
+import useOcupadas from '../calendario/useOcupadas';
+import { chocan } from '../calendario/ocupadas';
 
 export default function BloqueCierres({ apartamentos, cierres, ocupadosFuera, onActualizar }) {
     const [desde, setDesde] = useState('');
@@ -22,6 +27,7 @@ export default function BloqueCierres({ apartamentos, cierres, ocupadosFuera, on
     const [abriendo, setAbriendo] = useState(false);
     const [bien, setBien] = useState('');
     const [mal, setMal] = useState('');
+    const [puestos, setPuestos] = useState([]);   // lo recién cerrado, para «Deshacer»
 
     const hoyStr = hoy();
     const nombreDe = (id) => apartamentos.find((a) => a.id === id)?.name || 'Apartamento';
@@ -29,8 +35,31 @@ export default function BloqueCierres({ apartamentos, cierres, ocupadosFuera, on
 
     const opciones = apartamentos.map((a) => ({ valor: a.id, etiqueta: a.name }));
 
+    const limpiarAvisos = () => { setBien(''); setMal(''); setPuestos([]); };
+
+    const { ocupadas, listo, fallo } = useOcupadas();
+    const seMira = (id) => elegidos.length === 0 || elegidos.includes(id);
+    const marcas = [
+        ...cierres.filter((c) => seMira(c.apartment_id)).map((c) => ({
+            d1: c.start_date, d2: c.end_date, leyenda: 'Ya cerrado',
+            nombre: `${nombreDe(c.apartment_id)}${c.reason ? ` · ${c.reason}` : ''}`,
+        })),
+        ...ocupadas.filter((o) => o.cerradoFuera && seMira(o.apartamentoId)).map((o) => ({
+            d1: o.d1, d2: o.d2, leyenda: 'Ya cerrado', nombre: `${nombreDe(o.apartamentoId)} · cerrado desde otra web`,
+        })),
+        ...ocupadas.filter((o) => !o.cierre && !o.cerradoFuera && seMira(o.apartamentoId)).map((o) => ({
+            d1: o.d1, d2: o.d2, aparte: true, leyenda: 'Con reserva',
+            nombre: `${nombreDe(o.apartamentoId)} · con reserva`,
+        })),
+    ];
+    // Closing does not cancel what is already sold: it is said before, not found out later.
+    const choques = chocan(ocupadas, elegidos, desde, hasta);
+    const nombres = (lista) => [...new Set(lista.map((o) => nombreDe(o.apartamentoId)))];
+    const conReserva = nombres(choques.gente);
+    const conDuda = nombres(choques.dudosas).filter((n) => !conReserva.includes(n));
+
     async function cerrar() {
-        setBien(''); setMal('');
+        limpiarAvisos();
         if (!desde || !hasta) { setMal('Faltan las fechas.'); return; }
         if (desde > hasta) { setMal('El primer día no puede ser posterior al último.'); return; }
         if (elegidos.length === 0) { setMal('Elige al menos un apartamento.'); return; }
@@ -40,8 +69,14 @@ export default function BloqueCierres({ apartamentos, cierres, ocupadosFuera, on
                 apartamentoIds: elegidos, desde, hasta, motivo: motivo.trim(), hoyStr,
             });
             onActualizar(nuevos);
+            setPuestos(recienPuestas(
+                cierres, nuevos,
+                (c) => elegidos.includes(c.apartment_id) && c.start_date === desde
+                    && c.end_date === hasta && (c.reason || '') === motivo.trim(),
+                (c) => c.apartment_id,
+            ));
             setBien(todos
-                ? `Hecho. ${rango(desde, hasta)} no se alquila nada.`
+                ? `Hecho: ${rango(desde, hasta)} no se alquila nada.`
                 : `Hecho. ${listaY(elegidos.map(nombreDe))} ${elegidos.length === 1 ? 'no se alquila' : 'no se alquilan'} ${rango(desde, hasta)}.`);
             setDesde(''); setHasta(''); setElegidos([]); setMotivo('');
         } catch (e) {
@@ -54,8 +89,33 @@ export default function BloqueCierres({ apartamentos, cierres, ocupadosFuera, on
     // Se pregunta antes, con la cara del panel: abrir unos días es ponerlos
     // otra vez a la venta, aquí y en las webs de fuera.
     function abrir(c) {
-        setBien(''); setMal('');
+        limpiarAvisos();
         setAAbrir(c);
+    }
+
+    // One apartment after another: if one fails, the rest are still tried and she is told which stay closed.
+    async function deshacer() {
+        const filas = puestos;
+        limpiarAvisos();
+        setBien('Deshaciendo…');
+        setGuardando(true);
+        let lista = null;
+        const fallidos = [];
+        for (const c of filas) {
+            try { lista = await quitarCierre(c.id, hoyStr); } catch { fallidos.push(c); }
+        }
+        let quedan = fallidos;
+        if (fallidos.length > 0) {
+            try {
+                lista = await leerCierres(hoyStr);
+                quedan = fallidos.filter((c) => lista.some((x) => x.id === c.id));
+            } catch { /* could not look again: the ones that failed are reported */ }
+        }
+        if (lista) onActualizar(lista);
+        setGuardando(false);
+        if (quedan.length === 0) { setBien('Deshecho.'); return; }
+        setBien('');
+        setMal(`No he podido deshacerlo todo. ${quedan.length === 1 ? 'Sigue cerrado' : 'Siguen cerrados'} ${rango(quedan[0].start_date, quedan[0].end_date)}: ${listaY(quedan.map((c) => nombreDe(c.apartment_id)))}.`);
     }
 
     async function confirmarAbrir() {
@@ -81,16 +141,10 @@ export default function BloqueCierres({ apartamentos, cierres, ocupadosFuera, on
             explicacion="Para obras, para la familia o para lo que sea. Esos días dejan de salir en la web."
         >
             <div className="space-y-4">
-                <Tarjeta className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3">
-                        <Campo etiqueta="Primer día">
-                            <Fecha value={desde} onChange={setDesde} min={hoyStr} />
-                        </Campo>
-                        <Campo etiqueta="Último día">
-                            <Fecha value={hasta} onChange={setHasta} min={desde || hoyStr} />
-                        </Campo>
-                    </div>
-
+                <Tarjeta><ConCalendario calendario={(
+                    <ElegirTramo desde={desde} hasta={hasta} min={hoyStr} marcas={marcas}
+                        onCambio={(v) => { setDesde(v.desde); setHasta(v.hasta); }} />
+                )}>
                     <Campo etiqueta="¿Qué apartamentos?">
                         <div className="space-y-2">
                             <ChipsVarios opciones={opciones} valores={elegidos} onChange={setElegidos} />
@@ -108,12 +162,32 @@ export default function BloqueCierres({ apartamentos, cierres, ocupadosFuera, on
                         <Texto value={motivo} onChange={setMotivo} placeholder="Obras, familia…" maxLength={80} />
                     </Campo>
 
-                    <Boton onClick={cerrar} disabled={guardando}>
-                        {guardando ? 'Guardando…' : 'No alquilar estos días'}
-                    </Boton>
-                </Tarjeta>
+                    {fallo && (
+                        <Aviso tono="nota">
+                            No he podido mirar las reservas. Antes de cerrar, comprueba en el Calendario que no viene nadie esos días.
+                        </Aviso>
+                    )}
+                    {conReserva.length > 0 && (
+                        <Aviso tono="nota">
+                            {`Ojo: ${listaY(conReserva)} ya ${conReserva.length === 1 ? 'tiene' : 'tienen'} gente algún día de esos. Cerrar no cancela su reserva.`}
+                        </Aviso>
+                    )}
+                    {conDuda.length > 0 && (
+                        <Aviso tono="nota">
+                            {`Otra web ya tiene ${listaY(conDuda)} sin alquilar algún día de esos. Puede ser una reserva de Booking: compruébalo antes.`}
+                        </Aviso>
+                    )}
 
-                {bien && <Aviso tono="bien">{bien}</Aviso>}
+                    <Boton onClick={cerrar} disabled={guardando || (!listo && !fallo)}>
+                        {guardando ? 'Guardando…' : !listo && !fallo ? 'Mirando las reservas…' : 'No alquilar estos días'}
+                    </Boton>
+                </ConCalendario></Tarjeta>
+
+                {bien && (
+                    <Aviso tono="bien" accion={puestos.length > 0 ? { texto: 'Deshacer', onClick: deshacer } : undefined}>
+                        {bien}
+                    </Aviso>
+                )}
                 {mal && <Aviso tono="mal">{mal}</Aviso>}
 
                 <div className="space-y-3">

@@ -1,10 +1,13 @@
 // 2. Temporadas altas: los tramos del año en los que se cobra el precio alto.
 
 import React, { useState } from 'react';
-import { Bloque, Tarjeta, Fila, Campo, Texto, Fecha, Boton, BotonFila, Aviso, Vacio } from './ui';
+import { Bloque, Tarjeta, Fila, Campo, Texto, Boton, BotonFila, Aviso, Vacio } from './ui';
 import { Confirmar } from '../ui';
 import { rango, hoy } from './formato';
 import { anadirTemporada, quitarTemporada } from './datos';
+import { recienPuestas } from './deshacer';
+import ElegirTramo from '../calendario/ElegirTramo';
+import ConCalendario from '../calendario/ConCalendario';
 
 export default function BloqueTemporadas({ temporadas, onActualizar }) {
     const [abierto, setAbierto] = useState(false);
@@ -16,6 +19,7 @@ export default function BloqueTemporadas({ temporadas, onActualizar }) {
     const [quitando, setQuitando] = useState(false);
     const [bien, setBien] = useState('');
     const [mal, setMal] = useState('');
+    const [puestas, setPuestas] = useState([]);   // la recién añadida, para «Deshacer»
 
     const hoyStr = hoy();
 
@@ -32,8 +36,26 @@ export default function BloqueTemporadas({ temporadas, onActualizar }) {
         setNombre(''); setDesde(''); setHasta(''); setAbierto(false);
     }
 
+    const limpiarAvisos = () => { setBien(''); setMal(''); setPuestas([]); };
+
+    async function deshacer() {
+        const [t] = puestas;
+        limpiarAvisos();
+        setBien('Deshaciendo…');
+        setGuardando(true);
+        try {
+            onActualizar(await quitarTemporada(t.id));
+            setBien('Deshecho.');
+        } catch (e) {
+            setBien('');
+            setMal(e.message);
+        } finally {
+            setGuardando(false);
+        }
+    }
+
     async function anadir() {
-        setBien(''); setMal('');
+        limpiarAvisos();
         if (!nombre.trim()) { setMal('Ponle un nombre, por ejemplo "Semana Santa".'); return; }
         if (!desde || !hasta) { setMal('Faltan las fechas.'); return; }
         if (desde > hasta) { setMal('El primer día no puede ser posterior al último.'); return; }
@@ -41,6 +63,8 @@ export default function BloqueTemporadas({ temporadas, onActualizar }) {
         try {
             const nuevas = await anadirTemporada({ nombre: nombre.trim(), desde, hasta });
             onActualizar(nuevas);
+            setPuestas(recienPuestas(temporadas, nuevas,
+                (t) => t.name === nombre.trim() && t.start_date === desde && t.end_date === hasta));
             setBien(`Añadida. ${nombre.trim()}: ${rango(desde, hasta)} se cobra al precio de temporada alta.`);
             limpiar();
         } catch (e) {
@@ -51,7 +75,7 @@ export default function BloqueTemporadas({ temporadas, onActualizar }) {
     }
 
     function quitar(t) {
-        setBien(''); setMal('');
+        limpiarAvisos();
         setAQuitar(t);
     }
 
@@ -62,7 +86,7 @@ export default function BloqueTemporadas({ temporadas, onActualizar }) {
         try {
             const nuevas = await quitarTemporada(t.id);
             onActualizar(nuevas);
-            setBien(`Quitada. ${rango(t.start_date, t.end_date)} vuelve al precio de días normales.`);
+            setBien(`Quitada: ${rango(t.start_date, t.end_date)} vuelve al precio de días normales.`);
         } catch (e) {
             setMal(e.message);
         } finally {
@@ -95,31 +119,31 @@ export default function BloqueTemporadas({ temporadas, onActualizar }) {
                     );
                 })}
 
-                {bien && <Aviso tono="bien">{bien}</Aviso>}
+                {bien && (
+                    <Aviso tono="bien" accion={puestas.length > 0 ? { texto: 'Deshacer', onClick: deshacer } : undefined}>
+                        {bien}
+                    </Aviso>
+                )}
                 {mal && <Aviso tono="mal">{mal}</Aviso>}
 
-                {!abierto && <Boton tipo="suave" onClick={() => { setAbierto(true); setBien(''); setMal(''); }}>Añadir temporada</Boton>}
+                {!abierto && <Boton tipo="suave" onClick={() => { setAbierto(true); limpiarAvisos(); }}>Añadir temporada</Boton>}
 
                 {abierto && (
-                    <Tarjeta className="space-y-4">
+                    <Tarjeta><ConCalendario calendario={(
+                        <ElegirTramo desde={desde} hasta={hasta}
+                            marcas={temporadas.map((t) => ({ d1: t.start_date, d2: t.end_date, nombre: t.name, leyenda: 'Ya es temporada alta' }))}
+                            onCambio={(v) => { setDesde(v.desde); setHasta(v.hasta); }} />
+                    )}>
                         <Campo etiqueta="Nombre">
                             <Texto value={nombre} onChange={setNombre} placeholder="Semana Santa" maxLength={60} />
                         </Campo>
-                        <div className="grid grid-cols-2 gap-3">
-                            <Campo etiqueta="Primer día">
-                                <Fecha value={desde} onChange={setDesde} />
-                            </Campo>
-                            <Campo etiqueta="Último día">
-                                <Fecha value={hasta} onChange={setHasta} min={desde || undefined} />
-                            </Campo>
-                        </div>
                         <div className="grid gap-2 sm:grid-cols-2">
                             <Boton onClick={anadir} disabled={guardando}>
                                 {guardando ? 'Guardando…' : 'Guardar temporada'}
                             </Boton>
                             <Boton tipo="suave" onClick={limpiar} disabled={guardando}>Dejarlo</Boton>
                         </div>
-                    </Tarjeta>
+                    </ConCalendario></Tarjeta>
                 )}
             </div>
 

@@ -4,6 +4,11 @@ import { Boton, Campo, claseInput, Aviso, Cargando, Confirmar, formatoEuro, hoyI
 import { Opcion } from './piezas';
 import { buscarApartamentos, nochesEntre, masUnDia } from './datos';
 import { noCabenAqui } from './textos';
+import ElegirTramo from '../calendario/ElegirTramo';
+import ConCalendario from '../calendario/ConCalendario';
+import { esDia } from '../calendario/dias';
+import useOcupadas from '../calendario/useOcupadas';
+import { ningunoLibre } from '../calendario/ocupadas';
 
 // ============================================================
 // Paso 1 — Cuándo y dónde
@@ -16,18 +21,24 @@ import { noCabenAqui } from './textos';
 const PERSONAS = [1, 2, 3, 4];
 
 const Paso1Cuando = ({ valores, alCambiar, alSeguir }) => {
-    const { entrada, salida, personas, apartamentoId, precio } = valores;
+    const { entrada, salida, personas, apartamentoId, precioAMano } = valores;
 
     const [buscando, setBuscando] = useState(false);
     const [fallo, setFallo] = useState('');
     const [resultado, setResultado] = useState(null);
+    const [intento, setIntento] = useState(0);
     const [cambiandoPrecio, setCambiandoPrecio] = useState(false);
     // The box can be emptied while typing (it used to jump to 0 at once).
     const [precioVacio, setPrecioVacio] = useState(false);
     // 0 € by mistake is a free stay: asked before going on.
     const [preguntarCero, setPreguntarCero] = useState(false);
 
-    const noches = nochesEntre(entrada, salida);
+    const { ocupadas, apartamentos } = useOcupadas();
+    const marcas = ningunoLibre(ocupadas, apartamentos)
+        .map((t) => ({ ...t, aparte: true, nombre: 'No queda ninguno libre' }));
+
+    // A year half typed is not a day yet.
+    const noches = esDia(entrada) && esDia(salida) ? nochesEntre(entrada, salida) : 0;
 
     // Cada vez que cambian fechas o personas, se vuelve a mirar qué hay libre.
     useEffect(() => {
@@ -35,7 +46,8 @@ const Paso1Cuando = ({ valores, alCambiar, alSeguir }) => {
         let cortado = false;
         setBuscando(true);
         setFallo('');
-        (async () => {
+        // While dragging, the departure changes with every day crossed: wait until it settles.
+        const espera = setTimeout(async () => {
             try {
                 const r = await buscarApartamentos({ entrada, salida, personas });
                 if (cortado) return;
@@ -46,17 +58,19 @@ const Paso1Cuando = ({ valores, alCambiar, alSeguir }) => {
                     const sigue = r.libres.find((a) => a.id === apartamentoId) || null;
                     alCambiar(sigue
                         ? { apartamento: sigue }
-                        : { apartamentoId: null, apartamento: null, precio: null });
+                        : { apartamentoId: null, apartamento: null, precioAMano: null });
                 }
             } catch {
-                if (!cortado) setFallo('No he podido mirar los apartamentos. Comprueba la conexión y vuelve a probar.');
+                if (cortado) return;
+                setResultado(null);   // those prices were for other dates
+                setFallo('No he podido mirar los apartamentos. Comprueba la conexión y vuelve a probar.');
             } finally {
                 if (!cortado) setBuscando(false);
             }
-        })();
-        return () => { cortado = true; };
+        }, 300);
+        return () => { cortado = true; clearTimeout(espera); };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [entrada, salida, personas]);
+    }, [entrada, salida, personas, intento]);
 
     const ponerEntrada = (valor) => {
         const cambios = { entrada: valor };
@@ -66,40 +80,28 @@ const Paso1Cuando = ({ valores, alCambiar, alSeguir }) => {
     };
 
     const elegir = (apto) => {
-        setCambiandoPrecio(false);
-        alCambiar({ apartamentoId: apto.id, apartamento: apto, precio: null });
+        setCambiandoPrecio(false); setPrecioVacio(false);
+        alCambiar({ apartamentoId: apto.id, apartamento: apto, precioAMano: null });
     };
 
     const elegido = resultado?.libres.find((a) => a.id === apartamentoId) || null;
-    const precioFinal = precio != null ? precio : (elegido?.total ?? 0);
-    const puedeSeguir = Boolean(elegido) && noches >= 1 && precioFinal >= 0;
+    const precioFinal = precioAMano != null ? precioAMano : (elegido?.total ?? 0);
+    // While it looks again, the price on screen is still that of the dates before.
+    const puedeSeguir = !buscando && Boolean(elegido) && noches >= 1 && precioFinal >= 0;
 
     return (
         <div>
             {/* ---------- Fechas ---------- */}
-            <div className="grid sm:grid-cols-2 gap-x-4">
-                <Campo etiqueta="¿Qué día entra?" htmlFor="entrada" obligatorio>
-                    <input
-                        id="entrada" type="date" className={claseInput}
-                        min={hoyISO()} value={entrada}
-                        onChange={(e) => ponerEntrada(e.target.value)}
-                    />
-                </Campo>
-                <Campo etiqueta="¿Qué día se va?" htmlFor="salida" obligatorio
-                    error={entrada && salida && salida <= entrada ? 'La salida tiene que ser después de la entrada.' : ''}>
-                    <input
-                        id="salida" type="date" className={claseInput}
-                        min={entrada ? masUnDia(entrada) : hoyISO()} value={salida}
-                        onChange={(e) => alCambiar({ salida: e.target.value })}
-                    />
-                </Campo>
-            </div>
-
-            {noches > 0 && (
-                <p className="-mt-2 mb-5 text-base text-gray-600">
-                    Son <strong className="text-text-primary">{noches} {noches === 1 ? 'noche' : 'noches'}</strong>.
-                </p>
-            )}
+            <ConCalendario calendario={(
+                <ElegirTramo
+                    estancia min={hoyISO()} marcas={marcas}
+                    desde={entrada} hasta={salida}
+                    onCambio={(v) => alCambiar({ entrada: v.desde, salida: v.hasta })}
+                    onDesde={ponerEntrada} onHasta={(v) => alCambiar({ salida: v })}
+                    etiquetaDesde="¿Qué día entra?" etiquetaHasta="¿Qué día se va?"
+                    idDesde="entrada" idHasta="salida" obligatorio
+                />
+            )}>
 
             {/* ---------- Personas ---------- */}
             <Campo etiqueta="¿Cuántas personas son?">
@@ -118,7 +120,8 @@ const Paso1Cuando = ({ valores, alCambiar, alSeguir }) => {
             </Campo>
 
             {/* ---------- Apartamentos ---------- */}
-            {fallo && <Aviso tono="urgente" titulo={fallo} className="mb-5" />}
+            {fallo && <Aviso tono="urgente" titulo={fallo} className="mb-5"
+                accion={{ texto: 'Probar otra vez', onClick: () => setIntento((n) => n + 1) }} />}
 
             {noches >= 1 && (
                 <section aria-labelledby="libres-t" className="mt-2">
@@ -204,6 +207,8 @@ const Paso1Cuando = ({ valores, alCambiar, alSeguir }) => {
                 </section>
             )}
 
+            </ConCalendario>
+
             {/* ---------- Precio ---------- */}
             {elegido && (
                 <div className="mt-6 rounded-3xl border border-gray-200 bg-white p-5">
@@ -214,6 +219,11 @@ const Paso1Cuando = ({ valores, alCambiar, alSeguir }) => {
                     <p className="text-base text-gray-600 mt-0.5">
                         {elegido.nombre} · {noches} {noches === 1 ? 'noche' : 'noches'} · {personas} {personas === 1 ? 'persona' : 'personas'}
                     </p>
+                    {precioAMano != null && precioAMano !== elegido.total && (
+                        <p className="text-base text-gray-600 mt-0.5">
+                            Precio puesto a mano. El de siempre, por {noches} {noches === 1 ? 'noche' : 'noches'}: {formatoEuro(elegido.total)}.
+                        </p>
+                    )}
 
                     {!cambiandoPrecio ? (
                         <button
@@ -222,7 +232,7 @@ const Paso1Cuando = ({ valores, alCambiar, alSeguir }) => {
                             className="mt-3 inline-flex items-center gap-1.5 min-h-[44px] text-base font-bold text-rural-700 underline focus:outline-none focus-visible:ring-4 focus-visible:ring-rural-600/30 rounded-xl px-1"
                         >
                             <Pencil size={16} aria-hidden="true" />
-                            {precio != null ? 'Cambiar otra vez el precio' : '¿Le has dicho otro precio?'}
+                            {precioAMano != null ? 'Cambiar otra vez el precio' : '¿Le has dicho otro precio?'}
                         </button>
                     ) : (
                         <div className="mt-4">
@@ -231,11 +241,11 @@ const Paso1Cuando = ({ valores, alCambiar, alSeguir }) => {
                                 <input
                                     id="precio" type="number" inputMode="decimal" min="0" step="1"
                                     className={claseInput} autoFocus
-                                    value={precioVacio ? '' : (precio != null ? precio : elegido.total)}
+                                    value={precioVacio ? '' : (precioAMano != null ? precioAMano : elegido.total)}
                                     onChange={(e) => {
                                         const vacio = e.target.value === '';
                                         setPrecioVacio(vacio);
-                                        alCambiar({ precio: vacio ? 0 : Number(e.target.value) });
+                                        alCambiar({ precioAMano: vacio ? 0 : Number(e.target.value) });
                                     }}
                                 />
                             </Campo>
@@ -243,7 +253,7 @@ const Paso1Cuando = ({ valores, alCambiar, alSeguir }) => {
                                 <Boton variante="secundario" onClick={() => setCambiandoPrecio(false)}>
                                     Dejarlo así
                                 </Boton>
-                                <Boton variante="suave" onClick={() => { setPrecioVacio(false); alCambiar({ precio: null }); setCambiandoPrecio(false); }}>
+                                <Boton variante="suave" onClick={() => { setPrecioVacio(false); alCambiar({ precioAMano: null }); setCambiandoPrecio(false); }}>
                                     Volver al precio de siempre
                                 </Boton>
                             </div>

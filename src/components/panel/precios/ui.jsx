@@ -3,7 +3,7 @@
 // Lo que ya existe en el panel (`../ui.jsx`) se USA, no se copia: botones,
 // tarjetas, campos, avisos y vacíos salen de ahí para que todas las pantallas
 // se vean iguales. Aquí solo se añade lo que esa pantalla necesita y no había:
-// la cifra grande, las fechas, los chips para elegir y el interruptor.
+// la cifra grande, los chips para elegir y el interruptor.
 //
 // Todo pensado para un móvil de 375 px: nada por debajo de 44 px de alto,
 // texto de 16 px para arriba, ninguna acción escondida detrás de un icono.
@@ -65,13 +65,6 @@ export function Campo({ etiqueta, ayuda, children }) {
 export function Texto({ id, value, onChange, placeholder, maxLength }) {
     return (
         <input id={id} type="text" value={value ?? ''} placeholder={placeholder} maxLength={maxLength}
-            onChange={(e) => onChange(e.target.value)} className={claseInput} />
-    );
-}
-
-export function Fecha({ id, value, onChange, min }) {
-    return (
-        <input id={id} type="date" value={value ?? ''} min={min}
             onChange={(e) => onChange(e.target.value)} className={claseInput} />
     );
 }
@@ -186,9 +179,9 @@ export function Fila({ children, className }) {
 // bien = salió bien · mal = no se ha guardado · nota = ojo con esto
 const TONO_AVISO = { bien: 'bien', mal: 'urgente', nota: 'atencion' };
 
-export function Aviso({ tono = 'bien', children }) {
+export function Aviso({ tono = 'bien', children, accion }) {
     if (!children) return null;
-    return <AvisoBase tono={TONO_AVISO[tono] || 'info'} titulo={children} />;
+    return <AvisoBase tono={TONO_AVISO[tono] || 'info'} titulo={children} accion={accion} />;
 }
 
 export function Vacio({ children }) {

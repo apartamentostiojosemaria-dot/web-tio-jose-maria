@@ -2,14 +2,17 @@
 // "Del 10 al 13 de octubre, Lavanda a 150 €". Tres cosas y listo.
 
 import React, { useState } from 'react';
-import { Bloque, Tarjeta, Fila, Campo, Fecha, Cifra, Chips, Boton, BotonFila, Aviso, Vacio } from './ui';
+import { Bloque, Tarjeta, Fila, Campo, Cifra, Chips, Boton, BotonFila, Aviso, Vacio } from './ui';
 import { Confirmar } from '../ui';
 import { rango, euros, aNumero, hoy } from './formato';
-import { ponerPrecioEspecial, quitarPrecioEspecial } from './datos';
+import { ponerPrecioEspecial, quitarPrecioEspecial, leerPreciosEspeciales } from './datos';
+import { recienPuestas } from './deshacer';
+import ElegirTramo from '../calendario/ElegirTramo';
+import ConCalendario from '../calendario/ConCalendario';
 
 const TODOS = 'todos';
 
-export default function BloqueEspeciales({ apartamentos, especiales, onActualizar }) {
+export default function BloqueEspeciales({ apartamentos, especiales, temporadas = [], onActualizar }) {
     const [desde, setDesde] = useState('');
     const [hasta, setHasta] = useState('');
     const [cual, setCual] = useState(TODOS);
@@ -19,6 +22,7 @@ export default function BloqueEspeciales({ apartamentos, especiales, onActualiza
     const [quitando, setQuitando] = useState(false);
     const [bien, setBien] = useState('');
     const [mal, setMal] = useState('');
+    const [puestos, setPuestos] = useState([]);   // el recién puesto, para «Deshacer»
 
     const hoyStr = hoy();
     const nombreDe = (id) => apartamentos.find((a) => a.id === id)?.name || 'ese apartamento';
@@ -29,8 +33,36 @@ export default function BloqueEspeciales({ apartamentos, especiales, onActualiza
         .filter((e) => !e.valid_until || e.valid_until >= hoyStr)
         .sort((a, b) => String(a.valid_from).localeCompare(String(b.valid_from)));
 
+    const limpiarAvisos = () => { setBien(''); setMal(''); setPuestos([]); };
+
+    const marcas = [
+        ...vigentes
+            .filter((e) => cual === TODOS || !e.apartment_id || e.apartment_id === cual)
+            .map((e) => ({
+                d1: e.valid_from || '0000-01-01', d2: e.valid_until || '9999-12-31', leyenda: 'Con precio especial',
+                nombre: `${e.apartment_id ? nombreDe(e.apartment_id) : 'Todos los apartamentos'}${e.night_price != null ? ` · ${euros(e.night_price)} la noche` : ''}`,
+            })),
+        ...temporadas.map((t) => ({ d1: t.start_date, d2: t.end_date, nombre: 'Temporada alta', aparte: true })),
+    ];
+
+    async function deshacer() {
+        const [e] = puestos;
+        limpiarAvisos();
+        setBien('Deshaciendo…');
+        setGuardando(true);
+        try {
+            onActualizar(await quitarPrecioEspecial(e.id));
+            setBien('Deshecho.');
+        } catch (err) {
+            setBien('');
+            setMal(err.message);
+        } finally {
+            setGuardando(false);
+        }
+    }
+
     async function poner() {
-        setBien(''); setMal('');
+        limpiarAvisos();
         const n = aNumero(precio);
         if (!desde || !hasta) { setMal('Faltan las fechas.'); return; }
         if (desde > hasta) { setMal('El primer día no puede ser posterior al último.'); return; }
@@ -40,9 +72,16 @@ export default function BloqueEspeciales({ apartamentos, especiales, onActualiza
         const nombre = `${cual === TODOS ? 'Todos' : nombreDe(cual)} ${rango(desde, hasta)}`;
         setGuardando(true);
         try {
+            // What there is right now, not what this screen read when it was opened: a price put since then from
+            // another phone is changed by the save, and undoing would take it away. Not read: nothing to undo.
+            const antes = await leerPreciosEspeciales({ estricto: true }).catch(() => null);
             const nuevos = await ponerPrecioEspecial({ apartamentoId, desde, hasta, precio: n, nombre });
             onActualizar(nuevos);
-            setBien(`Puesto. ${rango(desde, hasta)}, ${cual === TODOS ? 'todos los apartamentos se cobran' : `${nombreDe(cual)} se cobra`} a ${euros(n)} la noche.`);
+            // A price on the same days and apartment is changed, not added: then there is nothing to undo.
+            setPuestos(!antes ? [] : recienPuestas(antes, nuevos,
+                (e) => e.valid_from === desde && e.valid_until === hasta && (e.apartment_id ?? null) === apartamentoId
+                    && Number(e.night_price) === n && e.name === nombre));
+            setBien(`Puesto: ${rango(desde, hasta)}, ${cual === TODOS ? 'todos los apartamentos se cobran' : `${nombreDe(cual)} se cobra`} a ${euros(n)} la noche.`);
             setDesde(''); setHasta(''); setPrecio(''); setCual(TODOS);
         } catch (e) {
             setMal(e.message);
@@ -52,7 +91,7 @@ export default function BloqueEspeciales({ apartamentos, especiales, onActualiza
     }
 
     function quitar(e) {
-        setBien(''); setMal('');
+        limpiarAvisos();
         setAQuitar(e);
     }
 
@@ -79,15 +118,10 @@ export default function BloqueEspeciales({ apartamentos, especiales, onActualiza
             explicacion="Para un puente, una feria o una semana suelta. Manda sobre el precio normal y sobre el de temporada alta."
         >
             <div className="space-y-4">
-                <Tarjeta className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3">
-                        <Campo etiqueta="Primer día">
-                            <Fecha value={desde} onChange={setDesde} min={hoyStr} />
-                        </Campo>
-                        <Campo etiqueta="Último día">
-                            <Fecha value={hasta} onChange={setHasta} min={desde || hoyStr} />
-                        </Campo>
-                    </div>
+                <Tarjeta><ConCalendario calendario={(
+                    <ElegirTramo desde={desde} hasta={hasta} min={hoyStr} marcas={marcas}
+                        onCambio={(v) => { setDesde(v.desde); setHasta(v.hasta); }} />
+                )}>
                     <Campo etiqueta="¿Qué apartamento?">
                         <Chips opciones={opciones} valor={cual} onChange={setCual} />
                     </Campo>
@@ -97,9 +131,13 @@ export default function BloqueEspeciales({ apartamentos, especiales, onActualiza
                     <Boton onClick={poner} disabled={guardando}>
                         {guardando ? 'Guardando…' : 'Poner este precio'}
                     </Boton>
-                </Tarjeta>
+                </ConCalendario></Tarjeta>
 
-                {bien && <Aviso tono="bien">{bien}</Aviso>}
+                {bien && (
+                    <Aviso tono="bien" accion={puestos.length > 0 ? { texto: 'Deshacer', onClick: deshacer } : undefined}>
+                        {bien}
+                    </Aviso>
+                )}
                 {mal && <Aviso tono="mal">{mal}</Aviso>}
 
                 <div className="space-y-3">

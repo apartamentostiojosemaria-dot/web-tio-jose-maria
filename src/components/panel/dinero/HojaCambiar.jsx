@@ -11,7 +11,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { CalendarDays, Check, Mail } from 'lucide-react';
-import { Hoja, Boton, Campo, claseInput, Aviso, formatoEuro, hoyISO } from '../ui';
+import { Hoja, Boton, Aviso, formatoEuro, hoyISO } from '../ui';
+import ElegirTramo from '../calendario/ElegirTramo';
+import { esDia } from '../calendario/dias';
+import useOcupadas from '../calendario/useOcupadas';
 import { Opciones } from './ui';
 import { moverReserva, ajustarPrecio, avisarPorCorreo, sePuedeAvisarPorCorreo } from './datos';
 import { diaMesYAno } from './formato';
@@ -46,7 +49,20 @@ export default function HojaCambiar({ abierta, reserva, apartamentos = [], factu
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [abierta, reserva?.id]);
 
+    // The nights the chosen apartment is taken by others. Its own, or the same stay copied from another web, are not.
+    const { ocupadas } = useOcupadas(abierta);
+    const marcas = ocupadas
+        .filter((o) => o.apartamentoId === apartamentoId && o.reservaId !== reserva?.id
+            && !(!o.reservaId && !o.cierre && o.apartamentoId === reserva?.apartment_id
+                && o.d1 >= reserva.check_in && o.d1 < reserva.check_out && o.d2 <= reserva.check_out))
+        .map((o) => ({ d1: o.d1, d2: o.d2, aparte: true, nombre: 'Noche ocupada' }));
+
     const cambiar = async () => {
+        // With only the arrival picked there is nothing to send yet.
+        if (!esDia(entrada) || !esDia(salida) || salida <= entrada) {
+            setError('Esas fechas no cuadran: la entrada tiene que ir antes que la salida.');
+            return;
+        }
         setGuardando(true); setError(null); setResultado(null);
         // Se guarda antes de mover: al volver, `reserva` ya trae lo nuevo.
         const comoEstaba = {
@@ -99,15 +115,17 @@ export default function HojaCambiar({ abierta, reserva, apartamentos = [], factu
                 />
             </div>
 
-            <Campo etiqueta="Entra el" htmlFor="cambiar-entrada">
-                <input id="cambiar-entrada" type="date" value={entrada}
-                    onChange={(e) => setEntrada(e.target.value)} className={claseInput} />
-            </Campo>
+            <ElegirTramo
+                estancia desde={entrada} hasta={salida} marcas={marcas}
+                onCambio={(v) => { setEntrada(v.desde); setSalida(v.hasta); setError(null); }}
+                onDesde={setEntrada} onHasta={setSalida}
+                etiquetaDesde="Entra el" etiquetaHasta="Se va el"
+                idDesde="cambiar-entrada" idHasta="cambiar-salida"
+            />
 
-            <Campo etiqueta="Se va el" htmlFor="cambiar-salida">
-                <input id="cambiar-salida" type="date" value={salida} min={entrada}
-                    onChange={(e) => setSalida(e.target.value)} className={claseInput} />
-            </Campo>
+            <p className="mt-2 mb-4 text-base text-gray-600">
+                Para que se quede más o menos noches, arrastra el día que se va.
+            </p>
 
             {error && <Aviso tono="urgente" titulo={error} />}
 

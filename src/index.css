@@ -131,3 +131,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .hero-fade-in { animation: none; }
 }
+
+/* Panel calendar (components/panel/calendario): hatched days, the one thing Tailwind cannot do. */
+.ed-rayado {
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, #C4B99F 5px 6px);
+}

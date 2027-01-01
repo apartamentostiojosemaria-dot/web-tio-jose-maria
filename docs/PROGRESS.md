@@ -12,6 +12,8 @@
 <!-- AAAA-MM-DD · Control NN (nombre) · aprobado por <persona y función> · prueba: <dónde está la evidencia> -->
 - ninguno todavía
 
+**2027-01-01** · rama `feat/elegir-dias-arrastrando` (sin publicar): en el panel los días se eligen arrastrando en un calendario (cierres, temporadas, precio especial, apuntar y cambiar reserva) y lo añadido en Precios se puede deshacer. Salen rayadas las noches con reserva, cerrar encima avisa antes, y una estancia se alarga o se acorta arrastrando su último día. Visto con datos inventados en ordenador y en tamaño de móvil (390 y 320); falta probarlo en un teléfono de verdad y el OK de Jesús para publicar.
+
 ## Última sesión (2026-12-27) · permisos de lectura por columnas
 - `0093` y `0094` aplicadas: la clave pública lee solo las columnas que enseña la web; lo interno, solo el equipo con
   `tjm_apartamentos_gestion()`; el calendario público, con `tjm_fechas_ocupadas()`. Orden: `0093` → web publicada → `0094`.

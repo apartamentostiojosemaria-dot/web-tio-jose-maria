@@ -96,7 +96,8 @@ export async function leerTemporadas() {
 
 // Precios especiales y mínimos de noches viven los dos en la misma tabla
 // interna; aquí se leen por separado para que la pantalla no lo note.
-async function leerCondiciones(tipo) {
+// `estricto`: a failed read throws instead of looking like «there are none».
+async function leerCondiciones(tipo, estricto = false) {
     const { data, error } = await supabase
         .from('pricing_rules')
         .select('id, name, apartment_id, rule_type, night_price, threshold_days, valid_from, valid_until, active')
@@ -110,14 +111,20 @@ async function leerCondiciones(tipo) {
             .select('id, name, apartment_id, rule_type, threshold_days, valid_from, valid_until, active')
             .eq('rule_type', tipo)
             .eq('active', true);
-        if (reintento.error) return [];
+        if (reintento.error) {
+            if (estricto) throw new Error('No he podido leer los precios.');
+            return [];
+        }
         return reintento.data || [];
     }
-    if (error) return [];
+    if (error) {
+        if (estricto) throw new Error('No he podido leer los precios.');
+        return [];
+    }
     return data || [];
 }
 
-export const leerPreciosEspeciales = () => leerCondiciones('special_price');
+export const leerPreciosEspeciales = ({ estricto = false } = {}) => leerCondiciones('special_price', estricto);
 export const leerMinimos = () => leerCondiciones('min_nights');
 
 // Solo lo que ha cerrado ella o nosotros a mano. Lo que llega de otras webs

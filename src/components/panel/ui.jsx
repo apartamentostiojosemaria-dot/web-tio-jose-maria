@@ -269,7 +269,7 @@ export const Aviso = ({ tono = 'info', titulo, texto, accion, icono, className =
     const t = TONOS_AVISO[tono] || TONOS_AVISO.info;
     const Icono = icono || t.icono;
     return (
-        <div className={`rounded-2xl border p-4 ${t.caja} ${className}`} role={tono === 'urgente' ? 'alert' : undefined}>
+        <div className={`rounded-2xl border p-4 ${t.caja} ${className}`} role={{ urgente: 'alert', bien: 'status' }[tono]}>
             <div className="flex gap-3 items-start">
                 <Icono size={20} className={`mt-0.5 shrink-0 ${t.texto}`} aria-hidden="true" />
                 <div className="flex-1 min-w-0">

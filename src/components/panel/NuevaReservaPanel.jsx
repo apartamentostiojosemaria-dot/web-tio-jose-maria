@@ -8,7 +8,7 @@ import { hoyISO, Aviso } from './ui';
 import {
     crearReserva, apuntarCobro, mandarConfirmacion, pedirEnlaceDePago, masUnDia,
 } from './nueva-reserva/datos';
-import { explicarError } from './nueva-reserva/textos';
+import { explicarError, buscarCanal } from './nueva-reserva/textos';
 import { useRobotMisterplan } from './robotMisterplan';
 
 // ============================================================
@@ -43,7 +43,8 @@ const VALORES_INICIALES = {
     personas: 2,
     apartamentoId: null,
     apartamento: null,     // { id, nombre, plazas, total, porNoche } — lo pone el paso 1
-    precio: null,          // null = el que calcula la base; un número = el que ella ha dicho
+    precio: null,          // lo que se va a cobrar; lo pone el paso 1 al seguir
+    precioAMano: null,     // null = el que calcula la base; un número = el que ella ha dicho
     // paso 2
     nombre: '',
     apellidos: '',         // regla del dueño: nombre y apellidos en casillas separadas
@@ -58,6 +59,13 @@ const VALORES_INICIALES = {
     forma: '',
     fechaCobro: '',
     notas: '',
+};
+
+// Back to step 1 and another price: a commission nobody touched follows it; one typed by hand stays.
+const comisionAlDia = ({ canal, comision, precio: antes }, precio) => {
+    const suele = buscarCanal(canal)?.comisionSugerida;
+    const de = (total) => Math.round((total || 0) * suele) / 100;
+    return suele && comision !== '' && Number(comision) === de(antes) ? de(precio) : comision;
 };
 
 const NuevaReservaPanel = ({ ir, volver, params = {}, protegerSalida, pasoAtras }) => {
@@ -255,7 +263,7 @@ const NuevaReservaPanel = ({ ir, volver, params = {}, protegerSalida, pasoAtras 
                 <Paso1Cuando
                     valores={valores}
                     alCambiar={cambiar}
-                    alSeguir={({ precio }) => { cambiar({ precio }); setPaso(2); }}
+                    alSeguir={({ precio }) => { cambiar({ precio, comision: comisionAlDia(valores, precio) }); setPaso(2); }}
                 />
             )}
 

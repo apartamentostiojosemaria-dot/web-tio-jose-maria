@@ -191,7 +191,7 @@ const Paso2Quien = ({ valores, alCambiar, alSeguir, alAtras }) => {
                             id="comision" type="number" inputMode="decimal" min="0" step="0.01"
                             className={claseInput}
                             value={comision}
-                            onChange={(e) => alCambiar({ comision: e.target.value === '' ? '' : Number(e.target.value) })}
+                            onChange={(e) => alCambiar({ comision: e.target.value === '' ? '' : Math.max(0, Number(e.target.value)) })}
                             placeholder="0"
                         />
                     </Campo>

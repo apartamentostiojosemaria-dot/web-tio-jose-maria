@@ -128,7 +128,7 @@ export default function PreciosPanel({ ir, params = {}, protegerSalida }) {
                     <BloqueTemporadas temporadas={datos.temporadas} onActualizar={actualiza('temporadas')} />
                 )}
                 {abierto === 'especiales' && (
-                    <BloqueEspeciales apartamentos={datos.apartamentos} especiales={datos.especiales} onActualizar={actualiza('especiales')} />
+                    <BloqueEspeciales apartamentos={datos.apartamentos} especiales={datos.especiales} temporadas={datos.temporadas} onActualizar={actualiza('especiales')} />
                 )}
                 {abierto === 'minimo' && (
                     <BloqueMinimo minimos={datos.minimos} temporadas={datos.temporadas} onActualizar={actualiza('minimos')} />

@@ -48,6 +48,8 @@ Entra `staff` o `admin` con `is_active` ≠ false; los demás ven un aviso. Bot�
 | Limpiezas | qué apartamento toca (semana a la vista), fotos al cubo `limpiezas` |
 | Datos de la policía / Hacer el check-in | semáforo del parte, recordatorio por WhatsApp firmado por Mari Carmen, verificación del documento en persona (art. 4.3) |
 
+Fechas en Precios, Apuntar reserva y Cambiar: calendario para arrastrar o tocar (`panel/calendario/`), con «Escribir las fechas»; en Precios, «Deshacer» tras añadir. Lo ocupado que se dibuja (`useOcupadas`) solo ayuda a ver: quien decide si está libre es la base al guardar.
+
 ## Administración `/admin` (solo `admin`; sin sesión redirige a `/panel`)
 | Grupo | Secciones |
 |---|---|
